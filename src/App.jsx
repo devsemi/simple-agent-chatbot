@@ -118,12 +118,12 @@ export default function App() {
           selectedId={selected?.id}
           onSelect={selectConversation}
           onNew={handleNew}
+          onRename={handleRename}
+          onDelete={handleDelete}
         />
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
           <TopBar
             conversation={selected}
-            onRename={handleRename}
-            onDelete={handleDelete}
           />
           <ChatArea
             conversation={selected}
