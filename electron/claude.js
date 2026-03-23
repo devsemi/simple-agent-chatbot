@@ -27,7 +27,13 @@ function sendMessage(userMessage, summary, onChunk, onRateLimit) {
     const cli = resolveCLI()
     if (!cli) return reject(new Error('claude CLI not found'))
 
-    const args = ['-p', '--output-format', 'stream-json', '--tools', '', '--disable-slash-commands']
+    const args = [
+      '-p', '--output-format', 'stream-json',
+      '--tools', '',
+      '--disable-slash-commands',
+      '--append-system-prompt',
+      'You are a plain conversational assistant. Do not mention checking for skills, tools, or slash commands. Do not include any preamble about your process. Respond directly and naturally to the user.',
+    ]
     if (summary) args.push('--system-prompt', `Previous context: ${summary}`)
 
     const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'] })
