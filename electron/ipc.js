@@ -1,6 +1,6 @@
 const { ipcMain, BrowserWindow } = require('electron')
 const storage = require('./storage')
-const { resolveCLI, sendMessage, generateSummary } = require('./claude')
+const { resolveCLI, buildSystemPrompt, sendMessage, generateSummary } = require('./claude')
 
 storage.ensureDataDir()
 
@@ -25,11 +25,12 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
   const conv = storage.loadConversation(id)
   const history = conv.messages
 
-  // Append user message
+  const sentContext = buildSystemPrompt(summary, history)
   storage.appendMessage(id, {
     role: 'user',
     content: userMessage,
     timestamp: new Date().toISOString(),
+    sentContext,
   })
 
   try {

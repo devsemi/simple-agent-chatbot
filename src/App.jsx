@@ -3,6 +3,7 @@ import Sidebar from './components/Sidebar.jsx'
 import TopBar from './components/TopBar.jsx'
 import ChatArea from './components/ChatArea.jsx'
 import InputBar from './components/InputBar.jsx'
+import { buildContextString } from './utils.js'
 
 export default function App() {
   const [conversations, setConversations] = useState([])
@@ -66,9 +67,10 @@ export default function App() {
     setStreamingText('')
 
     // Optimistically show user message immediately
+    const sentContext = buildContextString(selected.summary || '', selected.messages)
     setSelected(prev => ({
       ...prev,
-      messages: [...prev.messages, { role: 'user', content: message, timestamp: new Date().toISOString() }],
+      messages: [...prev.messages, { role: 'user', content: message, timestamp: new Date().toISOString(), sentContext }],
     }))
 
     const cleanup1 = window.api.onStreamChunk((chunk) => {

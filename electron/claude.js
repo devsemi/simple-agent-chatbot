@@ -12,6 +12,18 @@ function resolveCLI() {
   }
 }
 
+function buildSystemPrompt(summary, history) {
+  const parts = []
+  if (summary) parts.push(`Previous context: ${summary}`)
+  if (history && history.length > 0) {
+    const transcript = history
+      .map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`)
+      .join('\n')
+    parts.push(`Conversation so far:\n${transcript}`)
+  }
+  return parts.join('\n\n')
+}
+
 /**
  * Spawn claude for a user message. Streams chunks to the provided callbacks.
  * Returns a promise that resolves with the final result text, or rejects on error.
@@ -35,16 +47,9 @@ function sendMessage(userMessage, summary, history, onChunk, onRateLimit) {
       '--setting-sources', 'project,local',
     ]
 
-    const contextParts = []
-    if (summary) contextParts.push(`Previous context: ${summary}`)
-    if (history && history.length > 0) {
-      const transcript = history
-        .map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`)
-        .join('\n')
-      contextParts.push(`Conversation so far:\n${transcript}`)
-    }
-    if (contextParts.length > 0) {
-      args.push('--system-prompt', contextParts.join('\n\n'))
+    const systemPrompt = buildSystemPrompt(summary, history)
+    if (systemPrompt) {
+      args.push('--system-prompt', systemPrompt)
     }
 
     const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'] })
@@ -153,4 +158,4 @@ function generateSummary(conversationId, messages, onSuccess) {
   })
 }
 
-module.exports = { resolveCLI, sendMessage, generateSummary }
+module.exports = { resolveCLI, buildSystemPrompt, sendMessage, generateSummary }

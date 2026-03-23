@@ -10,10 +10,17 @@
       "Bash(git branch:*)",
       "Bash(npm install:*)",
       "Bash(git add:*)",
-      "Bash(git commit:*)"
+      "Bash(git commit:*)",
+      "Bash(pkill -f \"vite\")",
+      "Bash(pkill -f \"electron electron/main.js\")",
+      "Bash(node:*)",
+      "Bash(npm uninstall:*)",
+      "Bash(git restore:*)",
+      "Bash(git tag:*)",
+      "Bash(claude:*)"
     ]
   },
   "enabledPlugins": {
-    "superpowers@claude-plugins-official": true
+    "superpowers@claude-plugins-official": false
   }
 }

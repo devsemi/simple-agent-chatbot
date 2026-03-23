@@ -49,6 +49,7 @@ claude -p --output-format stream-json --tools "" --disable-slash-commands --sett
 ```
 
 Key flags:
+
 - `--tools ""` — disables tool definitions (~59% token reduction)
 - `--disable-slash-commands` — prevents skill invocation in subprocess
 - `--setting-sources project,local` — skips user-level hooks (prevents superpowers preamble)
@@ -59,6 +60,7 @@ Key flags:
 ## Data Storage
 
 Conversations live in `~/.claude-chatbot/conversations/`:
+
 - `<uuid>.json` — full conversation (messages, summary, name, timestamps)
 - `index.json` — lightweight list for sidebar (id, name, updatedAt), sorted by most recent
 

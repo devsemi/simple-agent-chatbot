@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes to this project are documented here.
+
+---
+
+## [Unreleased]
+
+### Changed
+
+- Rename and Delete controls moved from TopBar into sidebar conversation list items — revealed on hover via ✎ / ✕ icon buttons, with inline rename editing inside the sidebar item
+- TopBar simplified to display-only (shows conversation name only)
+
+### Fixed
+
+- Double-invocation of `onRename` when Enter keypress triggers both `onKeyDown` and the subsequent unmount-triggered `onBlur`; guarded with a ref flag
+
+---
+
+## [0.1.0] — 2026-03-23
+
+Initial working release.
+
+### Added
+
+- Project scaffold: Electron + Vite + React
+- Electron main process — window creation and app lifecycle (`electron/main.js`)
+- Preload IPC bridge — exposes `window.api` to renderer via `contextBridge` (`electron/preload.js`)
+- Storage layer — conversation and index JSON file I/O in `~/.claude-chatbot/conversations/` (`electron/storage.js`)
+- Claude CLI integration — message streaming and per-session summary generation (`electron/claude.js`)
+- IPC handlers — full conversation and messaging channel registration (`electron/ipc.js`)
+- React UI components: App, Sidebar, TopBar, ChatArea, InputBar (`src/`)
+- Multi-conversation sidebar with New button
+- Real-time streaming responses via `stream-json` output format
+- Markdown rendering in chat area via `react-markdown`
+- Conversation summary generation for cross-session context
+
+### Bug Fixes
+
+- Use `crypto.randomUUID` instead of `uuid` package (ESM incompatibility)
+- Move `index.html` to project root (Vite entry point location)
+- Guard `window.api` check — only available inside Electron renderer
+- Add `--disable-slash-commands` to prevent skill-invocation XML leaking into responses
+- Suppress superpowers hook preamble via `--append-system-prompt` then `--setting-sources project,local`
+- Don't send on Enter during IME composition (Chinese/Japanese/Korean input)
+- Suppress hook preamble via `--setting-sources`; add `react-markdown` for message rendering
+- Optimistically show user message bubble immediately on send
+- Pass full conversation history to each message for in-session context
+- Add `CLAUDE.md` architecture documentation
