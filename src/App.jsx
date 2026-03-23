@@ -65,6 +65,12 @@ export default function App() {
     setStreaming(true)
     setStreamingText('')
 
+    // Optimistically show user message immediately
+    setSelected(prev => ({
+      ...prev,
+      messages: [...prev.messages, { role: 'user', content: message, timestamp: new Date().toISOString() }],
+    }))
+
     const cleanup1 = window.api.onStreamChunk((chunk) => {
       setStreamingText((prev) => prev + chunk)
     })
