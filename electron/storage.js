@@ -1,0 +1,146 @@
+const fs = require('fs')
+const path = require('path')
+const os = require('os')
+const { v4: uuidv4 } = require('uuid')
+
+const DATA_DIR = path.join(os.homedir(), '.claude-chatbot', 'conversations')
+const INDEX_PATH = path.join(DATA_DIR, 'index.json')
+
+function ensureDataDir() {
+  fs.mkdirSync(DATA_DIR, { recursive: true })
+  if (!fs.existsSync(INDEX_PATH)) {
+    fs.writeFileSync(INDEX_PATH, JSON.stringify([]), 'utf8')
+  }
+}
+
+function readIndex() {
+  ensureDataDir()
+  return JSON.parse(fs.readFileSync(INDEX_PATH, 'utf8'))
+}
+
+function writeIndex(index) {
+  const sorted = [...index].sort(
+    (a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)
+  )
+  fs.writeFileSync(INDEX_PATH, JSON.stringify(sorted, null, 2), 'utf8')
+}
+
+function convPath(id) {
+  return path.join(DATA_DIR, `${id}.json`)
+}
+
+function readConversation(id) {
+  return JSON.parse(fs.readFileSync(convPath(id), 'utf8'))
+}
+
+function writeConversation(conv) {
+  fs.writeFileSync(convPath(conv.id), JSON.stringify(conv, null, 2), 'utf8')
+}
+
+function listConversations() {
+  return readIndex()
+}
+
+function loadConversation(id) {
+  return readConversation(id)
+}
+
+function createConversation() {
+  ensureDataDir()
+  const now = new Date().toISOString()
+  const conv = {
+    id: uuidv4(),
+    name: 'New Conversation',
+    createdAt: now,
+    updatedAt: now,
+    summary: '',
+    messages: [],
+  }
+  writeConversation(conv)
+  // Do NOT write to index yet — index entry is added on first message send
+  return conv
+}
+
+function renameConversation(id, rawName) {
+  const trimmed = rawName.trim()
+  if (!trimmed) return readConversation(id) // ignore empty rename
+
+  const name = trimmed.length > 60 ? trimmed.slice(0, 60) + '…' : trimmed
+
+  const conv = readConversation(id)
+  const now = new Date().toISOString()
+  conv.name = name
+  conv.updatedAt = now
+  writeConversation(conv)
+
+  const index = readIndex()
+  const entry = index.find((e) => e.id === id)
+  if (entry) {
+    entry.name = name
+    entry.updatedAt = now
+    writeIndex(index)
+  }
+  return conv
+}
+
+function deleteConversation(id) {
+  const convFile = convPath(id)
+  if (fs.existsSync(convFile)) fs.unlinkSync(convFile)
+
+  const index = readIndex()
+  writeIndex(index.filter((e) => e.id !== id))
+}
+
+function appendMessage(id, message) {
+  const conv = readConversation(id)
+  conv.messages.push(message)
+  const now = new Date().toISOString()
+  conv.updatedAt = now
+
+  // Set name from first user message if still default
+  if (conv.name === 'New Conversation' && message.role === 'user') {
+    const raw = message.content.trim()
+    conv.name = raw.length > 60 ? raw.slice(0, 60) + '…' : raw
+  }
+
+  writeConversation(conv)
+
+  // Upsert index entry
+  const index = readIndex()
+  const existing = index.find((e) => e.id === id)
+  if (existing) {
+    existing.name = conv.name
+    existing.updatedAt = now
+  } else {
+    index.push({ id: conv.id, name: conv.name, updatedAt: now })
+  }
+  writeIndex(index)
+
+  return conv
+}
+
+function saveSummary(id, summary) {
+  const conv = readConversation(id)
+  const now = new Date().toISOString()
+  conv.summary = summary
+  conv.updatedAt = now
+  writeConversation(conv)
+
+  const index = readIndex()
+  const entry = index.find((e) => e.id === id)
+  if (entry) {
+    entry.updatedAt = now
+    writeIndex(index)
+  }
+}
+
+module.exports = {
+  ensureDataDir,
+  listConversations,
+  loadConversation,
+  createConversation,
+  renameConversation,
+  deleteConversation,
+  appendMessage,
+  saveSummary,
+}
