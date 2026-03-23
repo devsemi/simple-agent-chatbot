@@ -1,5 +1,131 @@
-import React from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
+import Sidebar from './components/Sidebar.jsx'
+import TopBar from './components/TopBar.jsx'
+import ChatArea from './components/ChatArea.jsx'
+import InputBar from './components/InputBar.jsx'
 
 export default function App() {
-  return <div style={{ padding: 20, fontFamily: 'system-ui' }}>Loading…</div>
+  const [conversations, setConversations] = useState([])
+  const [selected, setSelected] = useState(null) // full conversation object
+  const [streaming, setStreaming] = useState(false)
+  const [streamingText, setStreamingText] = useState('')
+  const [claudeFound, setClaudeFound] = useState(true)
+  const [rateLimitBanner, setRateLimitBanner] = useState(null)
+
+  useEffect(() => {
+    window.api.checkClaude().then(({ found }) => setClaudeFound(found))
+    loadList()
+  }, [])
+
+  async function loadList() {
+    const list = await window.api.listConversations()
+    setConversations(list)
+    return list
+  }
+
+  async function selectConversation(id) {
+    if (selected && selected.messages.length > 0) {
+      window.api.generateSummary(selected.id, selected.messages)
+    }
+    const conv = await window.api.loadConversation(id)
+    setSelected(conv)
+    setStreamingText('')
+  }
+
+  async function handleNew() {
+    const conv = await window.api.createConversation()
+    setSelected(conv)
+    setStreamingText('')
+  }
+
+  async function handleRename(id, name) {
+    const updated = await window.api.renameConversation(id, name)
+    setSelected(updated)
+    await loadList()
+  }
+
+  async function handleDelete(id) {
+    await window.api.deleteConversation(id)
+    const list = await loadList()
+    if (list.length > 0) {
+      const conv = await window.api.loadConversation(list[0].id)
+      setSelected(conv)
+    } else {
+      setSelected(null)
+    }
+    setStreamingText('')
+  }
+
+  const handleSend = useCallback(async (message) => {
+    if (!selected || streaming) return
+    setStreaming(true)
+    setStreamingText('')
+
+    const cleanup1 = window.api.onStreamChunk((chunk) => {
+      setStreamingText((prev) => prev + chunk)
+    })
+    const cleanup2 = window.api.onStreamEnd(async () => {
+      cleanup1(); cleanup2(); cleanup3(); cleanup4()
+      setStreaming(false)
+      setStreamingText('')
+      const conv = await window.api.loadConversation(selected.id)
+      setSelected(conv)
+      await loadList()
+    })
+    const cleanup3 = window.api.onStreamError((err) => {
+      cleanup1(); cleanup2(); cleanup3(); cleanup4()
+      setStreaming(false)
+      setStreamingText(`Error: ${err}`)
+    })
+    const cleanup4 = window.api.onRateLimit((info) => {
+      const resetTime = new Date(info.resetsAt * 1000).toLocaleTimeString()
+      setRateLimitBanner(`Rate limit reached. Resets at ${resetTime}.`)
+      setTimeout(() => setRateLimitBanner(null), 10000)
+    })
+
+    await window.api.sendMessage(selected.id, message, selected.summary || '')
+  }, [selected, streaming])
+
+  if (!claudeFound) {
+    return (
+      <div style={{ padding: 40, fontFamily: 'system-ui' }}>
+        <h2>Claude CLI not found</h2>
+        <p>Please install Claude Code CLI and ensure it is in your PATH, then restart the app.</p>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', fontFamily: 'system-ui' }}>
+      {rateLimitBanner && (
+        <div style={{ background: '#fff3cd', padding: '8px 16px', fontSize: 13, borderBottom: '1px solid #ffc107' }}>
+          {rateLimitBanner}
+        </div>
+      )}
+      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+        <Sidebar
+          conversations={conversations}
+          selectedId={selected?.id}
+          onSelect={selectConversation}
+          onNew={handleNew}
+        />
+        <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+          <TopBar
+            conversation={selected}
+            onRename={handleRename}
+            onDelete={handleDelete}
+          />
+          <ChatArea
+            conversation={selected}
+            streamingText={streamingText}
+            streaming={streaming}
+          />
+          <InputBar
+            disabled={!selected || streaming}
+            onSend={handleSend}
+          />
+        </div>
+      </div>
+    </div>
+  )
 }
