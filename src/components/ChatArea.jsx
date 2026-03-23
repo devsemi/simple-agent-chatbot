@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react'
+import Markdown from 'react-markdown'
 
 export default function ChatArea({ conversation, streamingText, streaming }) {
   const bottomRef = useRef(null)
@@ -40,9 +41,11 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
           borderRadius: 12,
           padding: '8px 14px',
           fontSize: 14,
-          whiteSpace: 'pre-wrap',
         }}>
-          {msg.content}
+          {msg.role === 'user'
+            ? msg.content
+            : <Markdown>{msg.content}</Markdown>
+          }
         </div>
       ))}
 
@@ -54,10 +57,9 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
           borderRadius: 12,
           padding: '8px 14px',
           fontSize: 14,
-          whiteSpace: 'pre-wrap',
           opacity: 0.85,
         }}>
-          {streamingText}
+          <Markdown>{streamingText}</Markdown>
         </div>
       )}
 

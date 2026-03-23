@@ -31,8 +31,7 @@ function sendMessage(userMessage, summary, onChunk, onRateLimit) {
       '-p', '--output-format', 'stream-json',
       '--tools', '',
       '--disable-slash-commands',
-      '--append-system-prompt',
-      'You are a plain conversational assistant. Do not mention checking for skills, tools, or slash commands. Do not include any preamble about your process. Respond directly and naturally to the user.',
+      '--setting-sources', 'project,local',
     ]
     if (summary) args.push('--system-prompt', `Previous context: ${summary}`)
 
@@ -110,7 +109,7 @@ function generateSummary(conversationId, messages, onSuccess) {
     `Summarize the following conversation in 3-5 sentences, ` +
     `focusing on the key topics and conclusions. Be concise.\n\n${formatted}`
 
-  const args = ['-p', '--output-format', 'json', '--tools', '', '--disable-slash-commands']
+  const args = ['-p', '--output-format', 'json', '--tools', '', '--disable-slash-commands', '--setting-sources', 'project,local']
   const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'] })
 
   const timeout = setTimeout(() => {
