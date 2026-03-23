@@ -27,7 +27,7 @@ function sendMessage(userMessage, summary, onChunk, onRateLimit) {
     const cli = resolveCLI()
     if (!cli) return reject(new Error('claude CLI not found'))
 
-    const args = ['-p', '--output-format', 'stream-json', '--tools', '']
+    const args = ['-p', '--output-format', 'stream-json', '--tools', '', '--disable-slash-commands']
     if (summary) args.push('--system-prompt', `Previous context: ${summary}`)
 
     const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'] })
@@ -104,7 +104,7 @@ function generateSummary(conversationId, messages, onSuccess) {
     `Summarize the following conversation in 3-5 sentences, ` +
     `focusing on the key topics and conclusions. Be concise.\n\n${formatted}`
 
-  const args = ['-p', '--output-format', 'json', '--tools', '']
+  const args = ['-p', '--output-format', 'json', '--tools', '', '--disable-slash-commands']
   const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'] })
 
   const timeout = setTimeout(() => {
