@@ -1,0 +1,139 @@
+const { execSync, spawn } = require('child_process')
+
+let _claudePath = null
+
+function resolveCLI() {
+  if (_claudePath) return _claudePath
+  try {
+    _claudePath = execSync('which claude', { shell: true }).toString().trim()
+    return _claudePath
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Spawn claude for a user message. Streams chunks to the provided callbacks.
+ * Returns a promise that resolves with the final result text, or rejects on error.
+ *
+ * @param {string} userMessage
+ * @param {string} summary - prior conversation summary, or '' to omit
+ * @param {function} onChunk - called with each streamed text string
+ * @param {function} [onRateLimit] - called with rate_limit_info when rate limited
+ * @returns {Promise<string>} - the authoritative final result text
+ */
+function sendMessage(userMessage, summary, onChunk, onRateLimit) {
+  return new Promise((resolve, reject) => {
+    const cli = resolveCLI()
+    if (!cli) return reject(new Error('claude CLI not found'))
+
+    const args = ['-p', '--output-format', 'stream-json', '--tools', '']
+    if (summary) args.push('--system-prompt', `Previous context: ${summary}`)
+
+    const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'] })
+
+    proc.stdin.write(userMessage)
+    proc.stdin.end()
+
+    let buffer = ''
+
+    proc.stdout.on('data', (data) => {
+      buffer += data.toString()
+      const lines = buffer.split('\n')
+      buffer = lines.pop() // keep incomplete line in buffer
+
+      for (const line of lines) {
+        if (!line.trim()) continue
+        try {
+          const event = JSON.parse(line)
+          if (event.type === 'assistant') {
+            const text = event.message?.content?.[0]?.text
+            if (text) onChunk(text)
+          } else if (event.type === 'rate_limit_event') {
+            const info = event.rate_limit_info
+            if (info?.status !== 'allowed' && onRateLimit) {
+              onRateLimit(info)
+            }
+          } else if (event.type === 'result') {
+            if (event.is_error) {
+              reject(new Error(event.result || 'Claude returned an error'))
+            } else {
+              resolve(event.result)
+            }
+          }
+        } catch {
+          // skip unparseable lines
+        }
+      }
+    })
+
+    proc.on('error', reject)
+    proc.on('close', (code) => {
+      if (code !== 0 && code !== null) {
+        reject(new Error(`claude exited with code ${code}`))
+      }
+    })
+  })
+}
+
+// Track per-conversation in-progress summary flags
+const _summaryInProgress = {}
+
+/**
+ * Fire-and-forget summary generation. Silently skips if one is already running.
+ *
+ * @param {string} conversationId
+ * @param {Array} messages - array of {role, content} objects
+ * @param {function} onSuccess - called with the summary string on success
+ */
+function generateSummary(conversationId, messages, onSuccess) {
+  if (_summaryInProgress[conversationId]) return
+  _summaryInProgress[conversationId] = true
+
+  const cli = resolveCLI()
+  if (!cli) {
+    _summaryInProgress[conversationId] = false
+    return
+  }
+
+  const formatted = messages
+    .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`)
+    .join('\n')
+
+  const prompt =
+    `Summarize the following conversation in 3-5 sentences, ` +
+    `focusing on the key topics and conclusions. Be concise.\n\n${formatted}`
+
+  const args = ['-p', '--output-format', 'json', '--tools', '']
+  const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'] })
+
+  const timeout = setTimeout(() => {
+    proc.kill()
+    _summaryInProgress[conversationId] = false
+  }, 10000)
+
+  proc.stdin.write(prompt)
+  proc.stdin.end()
+
+  let output = ''
+  proc.stdout.on('data', (d) => { output += d.toString() })
+
+  proc.on('close', () => {
+    clearTimeout(timeout)
+    _summaryInProgress[conversationId] = false
+    try {
+      const parsed = JSON.parse(output)
+      const summary = parsed.result || ''
+      if (summary) onSuccess(summary)
+    } catch {
+      // skip silently
+    }
+  })
+
+  proc.on('error', () => {
+    clearTimeout(timeout)
+    _summaryInProgress[conversationId] = false
+  })
+}
+
+module.exports = { resolveCLI, sendMessage, generateSummary }
