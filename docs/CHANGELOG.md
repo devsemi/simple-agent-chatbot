@@ -27,7 +27,7 @@ All notable changes to this project are documented here.
 
 Initial working release.
 
-### Added
+### Initial Features
 
 - Project scaffold: Electron + Vite + React
 - Electron main process — window creation and app lifecycle (`electron/main.js`)
