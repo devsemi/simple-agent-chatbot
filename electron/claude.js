@@ -17,12 +17,13 @@ function resolveCLI() {
  * Returns a promise that resolves with the final result text, or rejects on error.
  *
  * @param {string} userMessage
- * @param {string} summary - prior conversation summary, or '' to omit
+ * @param {string} summary - prior session summary, or '' to omit
+ * @param {Array} history - previous messages [{role, content}] in current session
  * @param {function} onChunk - called with each streamed text string
  * @param {function} [onRateLimit] - called with rate_limit_info when rate limited
  * @returns {Promise<string>} - the authoritative final result text
  */
-function sendMessage(userMessage, summary, onChunk, onRateLimit) {
+function sendMessage(userMessage, summary, history, onChunk, onRateLimit) {
   return new Promise((resolve, reject) => {
     const cli = resolveCLI()
     if (!cli) return reject(new Error('claude CLI not found'))
@@ -33,7 +34,18 @@ function sendMessage(userMessage, summary, onChunk, onRateLimit) {
       '--disable-slash-commands',
       '--setting-sources', 'project,local',
     ]
-    if (summary) args.push('--system-prompt', `Previous context: ${summary}`)
+
+    const contextParts = []
+    if (summary) contextParts.push(`Previous context: ${summary}`)
+    if (history && history.length > 0) {
+      const transcript = history
+        .map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`)
+        .join('\n')
+      contextParts.push(`Conversation so far:\n${transcript}`)
+    }
+    if (contextParts.length > 0) {
+      args.push('--system-prompt', contextParts.join('\n\n'))
+    }
 
     const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'] })
 

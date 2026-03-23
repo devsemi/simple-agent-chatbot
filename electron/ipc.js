@@ -21,7 +21,11 @@ ipcMain.handle('conversations:delete', (_e, id) =>
 ipcMain.handle('conversations:send-message', async (event, id, userMessage, summary) => {
   const win = BrowserWindow.fromWebContents(event.sender)
 
-  // Append user message first
+  // Load history BEFORE appending new user message
+  const conv = storage.loadConversation(id)
+  const history = conv.messages
+
+  // Append user message
   storage.appendMessage(id, {
     role: 'user',
     content: userMessage,
@@ -32,6 +36,7 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
     const result = await sendMessage(
       userMessage,
       summary,
+      history,
       (chunk) => win.webContents.send('stream:chunk', chunk),
       (info) => win.webContents.send('stream:rate-limit', info)
     )
