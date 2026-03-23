@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(claude -p --output-format stream-json)",
+      "Bash(claude -p --output-format stream-json --system-prompt \"Previous context: The user and I discussed how to make pasta carbonara. We covered ingredients: eggs, guanciale, pecorino, black pepper. No cream.\")",
+      "Bash(claude -p --output-format stream-json --bare --tools \"\")",
+      "Bash(claude -p --output-format stream-json --tools \"\")",
+      "Bash(git init:*)",
+      "Bash(npm init:*)",
+      "Bash(git branch:*)",
+      "Bash(npm install:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
+    ]
+  },
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": true
+  }
+}
