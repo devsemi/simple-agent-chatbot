@@ -1,10 +1,11 @@
-import React, { useState } from 'react'
+import React, { useState, useRef } from 'react'
 
 export default function InputBar({ disabled, onSend }) {
   const [value, setValue] = useState('')
+  const composing = useRef(false)
 
   function handleKeyDown(e) {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !composing.current) {
       e.preventDefault()
       submit()
     }
@@ -29,6 +30,8 @@ export default function InputBar({ disabled, onSend }) {
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={handleKeyDown}
+        onCompositionStart={() => { composing.current = true }}
+        onCompositionEnd={() => { composing.current = false }}
         disabled={disabled}
         placeholder={disabled && !value ? 'Create a conversation to start' : 'Type your message…'}
         rows={3}
