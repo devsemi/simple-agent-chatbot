@@ -1,7 +1,7 @@
 const fs = require('fs')
 const path = require('path')
 const os = require('os')
-const { v4: uuidv4 } = require('uuid')
+const { randomUUID: uuidv4 } = require('crypto')
 
 const DATA_DIR = path.join(os.homedir(), '.claude-chatbot', 'conversations')
 const INDEX_PATH = path.join(DATA_DIR, 'index.json')
