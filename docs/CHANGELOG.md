@@ -6,6 +6,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Sent context inspector: click any sent message bubble to see the exact `--system-prompt` injected into the Claude subprocess, formatted as numbered runs (Run 1, Run 2, …) with dividers, Markdown-rendered assistant content, and a prior-session summary section if present
+- Token estimate shown in the inspector header (`~N tokens`)
+
 ### Changed
 
 - Rename and Delete controls moved from TopBar into sidebar conversation list items — revealed on hover via ✎ / ✕ icon buttons, with inline rename editing inside the sidebar item
@@ -14,6 +19,7 @@ All notable changes to this project are documented here.
 ### Fixed
 
 - Double-invocation of `onRename` when Enter keypress triggers both `onKeyDown` and the subsequent unmount-triggered `onBlur`; guarded with a ref flag
+- Sent context inspector showed "(no prior context)" for pre-existing messages and during streaming; fixed by reconstructing context from message history and attaching `sentContext` to optimistic messages
 
 ---
 

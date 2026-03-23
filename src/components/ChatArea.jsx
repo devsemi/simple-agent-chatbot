@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
-import { buildContextString } from '../utils.js'
+import { buildContextString, extractSummary, groupIntoRuns } from '../utils.js'
 
 function estimateTokens(text) {
   if (!text) return 0
@@ -16,9 +16,20 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
   const bottomRef = useRef(null)
   const [inspecting, setInspecting] = useState(null)
 
-  const inspectingContext = inspecting
-    ? getDisplayContext(inspecting.msg, inspecting.index, conversation?.messages ?? [])
-    : null
+  const messages = conversation?.messages ?? []
+
+  const inspectingContext = useMemo(
+    () => inspecting ? getDisplayContext(inspecting.msg, inspecting.index, messages) : null,
+    [inspecting, messages]
+  )
+  const inspectingSummary = useMemo(
+    () => inspecting ? extractSummary(inspecting.msg) : '',
+    [inspecting]
+  )
+  const inspectingRuns = useMemo(
+    () => inspecting ? groupIntoRuns(messages, inspecting.index) : [],
+    [inspecting, messages]
+  )
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -125,7 +136,7 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
                 ~{estimateTokens(inspectingContext)} tokens
               </span>
             </div>
-            <pre style={{
+            <div style={{
               flex: 1,
               overflowY: 'auto',
               fontSize: 12,
@@ -133,12 +144,42 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
               background: '#f5f5f5',
               padding: 12,
               borderRadius: 4,
-              whiteSpace: 'pre-wrap',
-              wordBreak: 'break-word',
-              margin: 0,
             }}>
-              {inspectingContext || '(no prior context)'}
-            </pre>
+              {!inspectingSummary && inspectingRuns.length === 0 ? (
+                <span style={{ color: '#999' }}>(no prior context)</span>
+              ) : (
+                <>
+                  {inspectingSummary && (
+                    <div style={{ marginBottom: 12 }}>
+                      <div style={{ fontWeight: 600, fontSize: 11, color: '#666', marginBottom: 4 }}>
+                        PREVIOUS SESSION SUMMARY
+                      </div>
+                      <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{inspectingSummary}</div>
+                    </div>
+                  )}
+                  {inspectingRuns.map((run, i) => (
+                    <div key={run.user.timestamp || i}>
+                      {(i > 0 || inspectingSummary) && (
+                        <hr style={{ border: 'none', borderTop: '1px solid #ddd', margin: '10px 0' }} />
+                      )}
+                      <div style={{ fontWeight: 600, fontSize: 11, color: '#666', marginBottom: 6 }}>
+                        RUN {i + 1}
+                      </div>
+                      <div style={{ marginBottom: 6 }}>
+                        <span style={{ fontWeight: 500 }}>User: </span>
+                        <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{run.user.content}</span>
+                      </div>
+                      {run.assistant && (
+                        <div>
+                          <span style={{ fontWeight: 500 }}>Assistant: </span>
+                          <Markdown>{run.assistant.content}</Markdown>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
             <button
               onClick={() => setInspecting(null)}
               style={{ alignSelf: 'flex-end', fontSize: 12 }}
