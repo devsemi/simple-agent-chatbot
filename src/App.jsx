@@ -13,6 +13,10 @@ export default function App() {
   const [rateLimitBanner, setRateLimitBanner] = useState(null)
 
   useEffect(() => {
+    if (!window.api) {
+      console.error('window.api is not defined — must run inside Electron')
+      return
+    }
     window.api.checkClaude().then(({ found }) => setClaudeFound(found))
     loadList()
   }, [])
