@@ -28,7 +28,7 @@ during the network operation so the user understands why there is a delay.
 | Who decides when to search? | Claude (autonomous) | Avoids wasted searches on static questions |
 | Tools to enable | `WebSearch`, `WebFetch` | WebFetch pairs naturally with search (fetch a found URL); all other tools are risky or irrelevant for a chatbot |
 | Permission mode | `bypassPermissions` | `dontAsk` denies tools silently; `bypassPermissions` allows them without prompting |
-| UI indicator | Per-tool strings in streaming slot | Natural placement; no layout changes needed |
+| UI indicator | Per-tool strings in streaming slot | Replaces existing "Thinking…" fallback; no layout changes needed |
 
 ---
 
@@ -61,6 +61,8 @@ claude -p --output-format stream-json \
 When tools are enabled, `assistant` events may carry `tool_use` content blocks instead
 of (or in addition to) text blocks. The parser must iterate all content blocks.
 
+`system` events (e.g. `system/init`, `system/hook_started`) — ignore, same as today.
+
 ### New event types to handle
 
 **Tool use initiated** (Claude is about to search/fetch):
@@ -78,7 +80,10 @@ of (or in addition to) text blocks. The parser must iterate all content blocks.
   }
 }
 ```
-→ Call `onToolStart("WebSearch")` or `onToolStart("WebFetch")`
+→ Call `onToolStart("WebSearch")` or `onToolStart("WebFetch")`.
+Note: `WebFetch` event structure is assumed to be identical; spike confirmed `WebSearch`
+only. **Verify `WebFetch` event shape with a spike before merging** — treat this as a
+merge gate.
 
 **Tool result** (search results fed back to Claude):
 ```json
@@ -98,16 +103,17 @@ responding. The tool indicator should remain visible until text starts streaming
 
 ```js
 if (event.type === 'assistant') {
-  for (const block of event.message.content) {
+  for (const block of event.message?.content ?? []) {
     if (block.type === 'text' && block.text) {
       onChunk(block.text)            // clears indicator implicitly
     } else if (block.type === 'tool_use') {
-      if (block.name === 'WebSearch') onToolStart('WebSearch')
-      if (block.name === 'WebFetch')  onToolStart('WebFetch')
+      if (block.name === 'WebSearch' && onToolStart) onToolStart('WebSearch')
+      if (block.name === 'WebFetch'  && onToolStart) onToolStart('WebFetch')
     }
   }
 }
 // 'user' events (tool_result) → skip
+// 'system' events → skip (same as today)
 ```
 
 ---
@@ -117,39 +123,75 @@ if (event.type === 'assistant') {
 ### `electron/claude.js`
 
 1. Replace `'--tools', ''` with `'--tools', 'WebSearch,WebFetch', '--permission-mode', 'bypassPermissions'`
-2. Add optional `onToolStart` callback parameter to `sendMessage`
+2. Add optional `onToolStart` callback as 6th parameter to `sendMessage`:
+   ```js
+   function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onToolStart)
+   ```
 3. Update stream parser to iterate all content blocks (not just `content[0]`)
 4. Emit `onToolStart(toolName)` on `tool_use` blocks for WebSearch and WebFetch
 
 ### `electron/ipc.js`
 
-Wire `onToolStart` to emit `stream:tool-start` IPC event with `{ id, tool }` payload.
+Add `onToolStart` as 6th argument at the `sendMessage` call site:
+```js
+sendMessage(
+  message, summary, history,
+  (chunk) => win.webContents.send('stream:chunk', chunk),
+  (info)  => win.webContents.send('stream:rate-limit', info),
+  (tool)  => win.webContents.send('stream:tool-start', tool)   // NEW
+)
+```
+Payload is a plain tool name string (e.g. `"WebSearch"`), consistent with how
+`stream:chunk` passes a plain string.
 
 ### `electron/preload.js`
 
-Expose `onToolStart(callback)` on `window.api` alongside existing `onChunk`/`onEnd`.
+Add `onToolStart` to `window.api`, following the existing cleanup pattern:
+```js
+onToolStart: (callback) => {
+  ipcRenderer.on('stream:tool-start', (_event, tool) => callback(tool))
+  return () => ipcRenderer.removeAllListeners('stream:tool-start')
+},
+```
 
 ### `src/App.jsx`
 
 - Add `searchStatus` state: `null | "searching" | "fetching"`
-- On `stream:tool-start`:
-  - `"WebSearch"` → `setSearchStatus("searching")`
-  - `"WebFetch"` → `setSearchStatus("fetching")`
-- On `stream:chunk` → `setSearchStatus(null)`
-- On `stream:end` → `setSearchStatus(null)`
+- Add `searchStatus` state: `null | "searching" | "fetching"`
+- In `handleSend`, register `onToolStart` as `cleanup5` alongside `cleanup1`–`cleanup4`:
+  ```js
+  const cleanup5 = window.api.onToolStart((tool) => {
+    if (tool === 'WebSearch') setSearchStatus('searching')
+    if (tool === 'WebFetch')  setSearchStatus('fetching')
+  })
+  ```
+- On `stream:chunk` → `if (searchStatus) setSearchStatus(null)` (conditional to avoid
+  redundant state updates on every streamed token)
+- Update all three termination handlers (`onStreamEnd`, `onStreamError`, and the
+  existing inline cleanup block) to include `cleanup5()`:
+  ```js
+  cleanup1(); cleanup2(); cleanup3(); cleanup4(); cleanup5()
+  ```
+- On `stream:end`   → also `setSearchStatus(null)`
+- On `stream:error` → also `setSearchStatus(null)` (prevents indicator sticking on crash)
+- In `selectConversation` and `handleNew`, add `setSearchStatus(null)` alongside the
+  existing `setStreamingText('')` resets (defensive hygiene)
 - Pass `searchStatus` to `ChatArea`
 
 ### `src/components/ChatArea.jsx`
 
-In the streaming bubble area, when `searchStatus` is set and `streamingText` is empty:
+The existing "Thinking…" block (renders when `streaming && !streamingText`) is updated
+to check `searchStatus` first. The three states in priority order:
 
-| `searchStatus` | Displayed text |
+| Condition | Displayed text |
 | --- | --- |
-| `"searching"` | Searching the web… |
-| `"fetching"` | Fetching page… |
-| `null` | Nothing (normal streaming) |
+| `streaming && searchStatus === "searching"` | Searching the web… |
+| `streaming && searchStatus === "fetching"` | Fetching page… |
+| `streaming && !streamingText` | Thinking… (unchanged fallback) |
+| `streaming && streamingText` | Streaming text (unchanged) |
 
-The indicator occupies the same slot as the streaming text. No layout changes required.
+This is a modification of the existing block, not an addition. No new DOM elements or
+layout changes required.
 
 ---
 
@@ -158,9 +200,9 @@ The indicator occupies the same slot as the streaming text. No layout changes re
 | Config | Context tokens |
 | --- | --- |
 | `--tools ""` (current) | ~7,322 |
-| `--tools "WebSearch,WebFetch"` | ~9,855 (cache creation on first call; cached reads after) |
+| `--tools "WebSearch,WebFetch"` | ~9,855+ (spike measured `WebSearch` only; `WebFetch` adds additional tokens — treat as approximate until measured) |
 
-Overhead: ~2,500 extra tokens for tool definitions, cached after the first call.
+Overhead: ~2,500+ extra tokens for tool definitions, cached after the first call.
 
 ---
 
