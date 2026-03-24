@@ -108,9 +108,9 @@ export default function App() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', fontFamily: 'system-ui' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', fontFamily: 'system-ui', background: 'var(--bg)', color: 'var(--text-primary)' }}>
       {rateLimitBanner && (
-        <div style={{ background: '#fff3cd', padding: '8px 16px', fontSize: 13, borderBottom: '1px solid #ffc107' }}>
+        <div style={{ background: 'var(--surface)', padding: '8px 16px', fontSize: 13, borderBottom: '1px solid var(--border)', color: 'var(--text-secondary)' }}>
           {rateLimitBanner}
         </div>
       )}
