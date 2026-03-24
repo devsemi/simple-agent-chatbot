@@ -10,6 +10,7 @@ export default function App() {
   const [selected, setSelected] = useState(null) // full conversation object
   const [streaming, setStreaming] = useState(false)
   const [streamingText, setStreamingText] = useState('')
+  const [searchStatus, setSearchStatus] = useState(null)
   const [claudeFound, setClaudeFound] = useState(true)
   const [rateLimitBanner, setRateLimitBanner] = useState(null)
 
@@ -35,12 +36,14 @@ export default function App() {
     const conv = await window.api.loadConversation(id)
     setSelected(conv)
     setStreamingText('')
+    setSearchStatus(null)
   }
 
   async function handleNew() {
     const conv = await window.api.createConversation()
     setSelected(conv)
     setStreamingText('')
+    setSearchStatus(null)
   }
 
   async function handleRename(id, name) {
@@ -59,6 +62,7 @@ export default function App() {
       setSelected(null)
     }
     setStreamingText('')
+    setSearchStatus(null)
   }
 
   const handleSend = useCallback(async (message) => {
@@ -74,25 +78,33 @@ export default function App() {
     }))
 
     const cleanup1 = window.api.onStreamChunk((chunk) => {
+      setSearchStatus(null)
       setStreamingText((prev) => prev + chunk)
     })
+    let cleanup5
     const cleanup2 = window.api.onStreamEnd(async () => {
-      cleanup1(); cleanup2(); cleanup3(); cleanup4()
+      cleanup1(); cleanup2(); cleanup3(); cleanup4(); cleanup5()
       setStreaming(false)
       setStreamingText('')
+      setSearchStatus(null)
       const conv = await window.api.loadConversation(selected.id)
       setSelected(conv)
       await loadList()
     })
     const cleanup3 = window.api.onStreamError((err) => {
-      cleanup1(); cleanup2(); cleanup3(); cleanup4()
+      cleanup1(); cleanup2(); cleanup3(); cleanup4(); cleanup5()
       setStreaming(false)
       setStreamingText(`Error: ${err}`)
+      setSearchStatus(null)
     })
     const cleanup4 = window.api.onRateLimit((info) => {
       const resetTime = new Date(info.resetsAt * 1000).toLocaleTimeString()
       setRateLimitBanner(`Rate limit reached. Resets at ${resetTime}.`)
       setTimeout(() => setRateLimitBanner(null), 10000)
+    })
+    cleanup5 = window.api.onToolStart((tool) => {
+      if (tool === 'WebSearch') setSearchStatus('searching')
+      if (tool === 'WebFetch')  setSearchStatus('fetching')
     })
 
     await window.api.sendMessage(selected.id, message, selected.summary || '')
@@ -131,6 +143,7 @@ export default function App() {
             conversation={selected}
             streamingText={streamingText}
             streaming={streaming}
+            searchStatus={searchStatus}
           />
           <InputBar
             disabled={!selected || streaming}
