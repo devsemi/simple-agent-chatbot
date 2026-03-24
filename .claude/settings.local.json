@@ -17,10 +17,13 @@
       "Bash(npm uninstall:*)",
       "Bash(git restore:*)",
       "Bash(git tag:*)",
-      "Bash(claude:*)"
+      "Bash(claude:*)",
+      "Bash(npm view:*)",
+      "Read(//Users/macminim4/.claude/skills/**)",
+      "Read(//Users/macminim4/.claude/**)"
     ]
   },
   "enabledPlugins": {
-    "superpowers@claude-plugins-official": false
+    "superpowers@claude-plugins-official": true
   }
 }
