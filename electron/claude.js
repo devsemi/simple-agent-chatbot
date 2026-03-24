@@ -35,14 +35,15 @@ function buildSystemPrompt(summary, history) {
  * @param {function} [onRateLimit] - called with rate_limit_info when rate limited
  * @returns {Promise<string>} - the authoritative final result text
  */
-function sendMessage(userMessage, summary, history, onChunk, onRateLimit) {
+function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onToolStart) {
   return new Promise((resolve, reject) => {
     const cli = resolveCLI()
     if (!cli) return reject(new Error('claude CLI not found'))
 
     const args = [
       '-p', '--output-format', 'stream-json',
-      '--tools', '',
+      '--tools', 'WebSearch,WebFetch',
+      '--permission-mode', 'bypassPermissions',
       '--disable-slash-commands',
       '--setting-sources', 'project,local',
     ]
@@ -69,8 +70,14 @@ function sendMessage(userMessage, summary, history, onChunk, onRateLimit) {
         try {
           const event = JSON.parse(line)
           if (event.type === 'assistant') {
-            const text = event.message?.content?.[0]?.text
-            if (text) onChunk(text)
+            for (const block of event.message?.content ?? []) {
+              if (block.type === 'text' && block.text) {
+                onChunk(block.text)
+              } else if (block.type === 'tool_use' && onToolStart) {
+                if (block.name === 'WebSearch') onToolStart('WebSearch')
+                if (block.name === 'WebFetch')  onToolStart('WebFetch')
+              }
+            }
           } else if (event.type === 'rate_limit_event') {
             const info = event.rate_limit_info
             if (info?.status !== 'allowed' && onRateLimit) {
