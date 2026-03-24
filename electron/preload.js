@@ -31,6 +31,10 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('stream:rate-limit', (_event, info) => callback(info))
     return () => ipcRenderer.removeAllListeners('stream:rate-limit')
   },
+  onToolStart: (callback) => {
+    ipcRenderer.on('stream:tool-start', (_event, tool) => callback(tool))
+    return () => ipcRenderer.removeAllListeners('stream:tool-start')
+  },
 
   // Claude CLI check
   checkClaude: () => ipcRenderer.invoke('claude:check'),
