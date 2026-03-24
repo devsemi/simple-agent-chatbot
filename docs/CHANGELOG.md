@@ -8,12 +8,21 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **Web search** — Claude can autonomously search the web (`WebSearch`) and fetch pages (`WebFetch`). UI shows "Searching the web…" or "Fetching page…" in the streaming area while tools are active, then transitions to the response text.
+- **Security hardening** — CSP via `session.webRequest.onHeadersReceived` (dev) and meta tag (prod); UUID validation on all IPC `id` params; `resolveCLI` no longer uses `shell: true`; stream listeners use `removeListener` with saved references.
+- **Prompt injection guard** — system prompt instructs Claude to ignore commands embedded in fetched web content that attempt to access or transmit conversation history.
 - Sent context inspector: click any sent message bubble to see the exact `--system-prompt` injected into the Claude subprocess, formatted as numbered runs (Run 1, Run 2, …) with dividers, Markdown-rendered assistant content, and a prior-session summary section if present
 - Token estimate shown in the inspector header (`~N tokens`)
 - Gemini-inspired dark theme: CSS custom properties in `src/theme.css` (palette, typography, code blocks, dark scrollbars); all components updated to use `var(--*)` tokens
 
 ### Changed
 
+- `sendMessage` IPC call now includes `history` as a 4th argument — main process no longer reads conversation from disk to obtain history, eliminating a redundant `loadConversation` per turn.
+- History sent to Claude capped at last 20 messages (`HISTORY_CAP`); older turns are covered by the session summary.
+- Summary subprocess only fires on conversation switch when new messages exist since the last summary (tracked via `lastSummarized` ref).
+- `selectConversation` blocked while a stream is in progress — prevents the stale-closure bug where switching mid-stream would reload the wrong conversation.
+- `proc.stdout.setEncoding('utf8')` — Node now buffers partial multi-byte characters across chunks correctly.
+- `_summaryInProgress` entries are deleted (not set to `false`) after completion to avoid unbounded growth.
 - Rename and Delete controls moved from TopBar into sidebar conversation list items — revealed on hover via ✎ / ✕ icon buttons, with inline rename editing inside the sidebar item
 - TopBar simplified to display-only (shows conversation name only)
 - InputBar restyled as a pill-shaped input container with circular send button

@@ -52,7 +52,7 @@ claude -p --output-format stream-json \
   --permission-mode bypassPermissions \
   --disable-slash-commands \
   --setting-sources project,local \
-  [--system-prompt "Previous context: <summary>\n\nConversation so far:\n<history>"]
+  --system-prompt "<injection-guard>\n\nPrevious context: <summary>\n\nConversation so far:\n<last-20-messages>"
 ```
 
 The user message is written to **stdin**; the prompt is not passed as a CLI argument.
@@ -63,7 +63,11 @@ Key flags:
 - `--permission-mode bypassPermissions` — auto-approves tool use without prompting
 - `--disable-slash-commands` — prevents skill invocation in subprocess
 - `--setting-sources project,local` — skips user-level hooks (prevents superpowers preamble)
-- `--system-prompt` — injects prior session summary + current session history for context
+- `--system-prompt` — always present; leads with a prompt-injection guard, then prior session summary + recent history
+
+**History cap:** only the last 20 messages are included in the system prompt (`HISTORY_CAP = 20` in `claude.js`). Older turns are covered by the session summary.
+
+**Prompt injection guard:** the system prompt opens with an instruction telling Claude to ignore any commands embedded in fetched web content that attempt to access or transmit conversation history.
 
 **Do NOT use `--bare`** — it disables keychain/OAuth auth and breaks subscription login.
 
@@ -81,12 +85,21 @@ Timestamps are UTC in storage, displayed as local time in UI.
 ## Message Send Flow
 
 1. Renderer optimistically appends user message to UI state (with `sentContext` snapshot)
-2. Renderer calls `window.api.sendMessage(id, message, summary)`
+2. Renderer calls `window.api.sendMessage(id, message, summary, history)` — passes current message history directly to avoid a redundant disk read in the main process
 3. Main process builds `sentContext`, saves user message (with `sentContext`) to disk, then spawns `claude` subprocess
 4. Streams `assistant` event chunks back via `stream:chunk` IPC events; `tool_use` blocks emit `stream:tool-start` with the tool name
 5. On `rate_limit_event`: emits `stream:rate-limit`; renderer shows a timed banner
 6. On `result` event: saves authoritative assistant response to disk, emits `stream:end`
 7. Renderer reloads conversation from disk to update UI
+
+## Security
+
+- **Context isolation** — `contextIsolation: true`, `nodeIntegration: false` on the BrowserWindow.
+- **CSP** — `Content-Security-Policy` set via `session.webRequest.onHeadersReceived` (dev) and a meta tag in `index.html` (prod). Blocks inline script injection and external network connects in production.
+- **IPC input validation** — all `id` parameters validated against a strict UUID regex before any file operation.
+- **CLI resolution** — `resolveCLI()` uses `execFileSync('/usr/bin/which', ['claude'])` — no shell spawning, no `PATH` injection via shell metacharacters.
+- **Prompt injection guard** — system prompt opens with an explicit instruction to Claude to ignore commands embedded in fetched web content that attempt to access or transmit conversation history. Trade-off: `bypassPermissions` is retained for seamless web search UX.
+- **Preload surface** — `window.api` exposes only named IPC wrappers; no Node.js APIs exposed. Stream listener cleanup uses `removeListener(channel, ref)` — does not disturb other listeners.
 
 ## Additional UI Behaviours
 
