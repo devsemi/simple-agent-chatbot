@@ -1,4 +1,4 @@
-# Design: Markdown Rendering, Link Visibility, and Inspector Trigger
+# Design: Markdown Rendering, Link Visibility, Inspector Trigger, and Response Timing
 
 **Date:** 2026-03-24
 **Status:** Reviewed
@@ -7,11 +7,12 @@
 
 ## Problem
 
-Three UI issues identified in the chat app:
+Four UI issues identified in the chat app:
 
 1. **Markdown not rendered correctly** — tables render as raw `|`-delimited text because `react-markdown` does not support GitHub Flavored Markdown (GFM) tables without the `remark-gfm` plugin. Other prose elements (headings, lists) lack spacing.
 2. **Links are hard to see** — no `a` link styling exists in `theme.css`. Browser default link blue (`#0000EE`) is nearly invisible on the dark background.
 3. **Inspector trigger is counterintuitive** — clicking a *sent* user bubble to see context is not the natural action; clicking the *response* to see what prompted it is more intuitive.
+4. **No response timing visible** — there is no indication of how long Claude took to generate a response.
 
 ---
 
@@ -88,6 +89,47 @@ onClick={() => {
 }}
 ```
 
+### 4. Response Timing Label
+
+**Goal:** Show how long Claude took to generate each response, displayed as a small muted label in the bottom-right corner inside the assistant bubble (e.g. `3.2s`).
+
+**Data flow — storing duration on the message:**
+
+In `ipc.js`, record `Date.now()` immediately before the `sendMessage(...)` call (after the user message is already written to disk). When `sendMessage` resolves, compute `duration_ms` and include it in the `appendMessage` call that saves the assistant response:
+
+```js
+// in ipc.js, inside the send-message handler:
+// (user message already saved here)
+const startTime = Date.now()
+const result = await sendMessage(...)
+const duration_ms = Date.now() - startTime
+await storage.appendMessage(id, { role: 'assistant', content: result, timestamp: new Date().toISOString(), duration_ms })
+```
+
+`storage.appendMessage` pushes the entire message object as-is, so `duration_ms` is persisted without any change to `storage.js`.
+
+After `stream:end` the renderer reloads the conversation from disk (`loadConversation`), so `duration_ms` arrives automatically with the message — no extra IPC plumbing needed.
+
+**Error path:** If `sendMessage` rejects (error response), no assistant message is saved and `duration_ms` is not recorded. This is intentional — there is no message object to attach it to.
+
+**Rate-limited responses:** If a response is rate-limited mid-stream but eventually completes, `duration_ms` reflects total wall-clock time including the wait. This is accepted behaviour — the timing shows true latency from the user's perspective.
+
+**Display — bottom-right inside the bubble:**
+
+In `ChatArea.jsx`, inside the assistant message bubble (inside `messages.map()`), render the timing label after `<MarkdownContent>`:
+
+```jsx
+{msg.duration_ms != null && (
+  <div style={{ textAlign: 'right', fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+    {(msg.duration_ms / 1000).toFixed(1)}s
+  </div>
+)}
+```
+
+- Only shown when `duration_ms` is present — old messages without it show nothing.
+- Streaming bubble does not show a timing label (no duration available until complete).
+- Uses the existing `--text-muted` token — no new color introduced.
+
 ---
 
 ## Files Changed
@@ -95,7 +137,8 @@ onClick={() => {
 | File | Change |
 |------|--------|
 | `package.json` | Add `remark-gfm` v4.x dependency |
-| `src/components/ChatArea.jsx` | Add `MarkdownContent` component; replace 3× `<Markdown>` with `<MarkdownContent>`; move inspector click to persisted assistant bubbles with `i === 0` guard; user bubbles become inert; streaming bubble keeps no click handler; update modal title |
+| `electron/ipc.js` | Record `startTime` immediately before `sendMessage(...)`; compute `duration_ms` on resolve; include in `appendMessage` call |
+| `src/components/ChatArea.jsx` | Add `MarkdownContent` component; replace 3× `<Markdown>` with `<MarkdownContent>`; move inspector click to persisted assistant bubbles with `i === 0` guard; user bubbles become inert; streaming bubble keeps no click handler; update modal title; add timing label to assistant bubbles |
 | `src/theme.css` | Add `.markdown-body` prose + table CSS; add `.markdown-body a` link color |
 
 ---
