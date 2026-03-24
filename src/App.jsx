@@ -100,7 +100,7 @@ export default function App() {
 
   if (!claudeFound) {
     return (
-      <div style={{ padding: 40, fontFamily: 'system-ui' }}>
+      <div style={{ padding: 40, fontFamily: 'system-ui', background: 'var(--bg)', color: 'var(--text-primary)' }}>
         <h2>Claude CLI not found</h2>
         <p>Please install Claude Code CLI and ensure it is in your PATH, then restart the app.</p>
       </div>

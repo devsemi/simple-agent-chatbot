@@ -42,8 +42,9 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        color: '#999',
-        fontSize: 14,
+        color: 'var(--text-muted)',
+        fontSize: 15,
+        background: 'var(--bg)',
       }}>
         No conversations yet. Click + to start one.
       </div>
@@ -54,10 +55,11 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
     <div style={{
       flex: 1,
       overflowY: 'auto',
-      padding: '16px 20px',
+      padding: '20px 24px',
       display: 'flex',
       flexDirection: 'column',
-      gap: 12,
+      gap: 14,
+      background: 'var(--bg)',
     }}>
       {conversation.messages.map((msg, i) => (
         <div
@@ -66,11 +68,12 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
           style={{
             alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
             maxWidth: '75%',
-            background: msg.role === 'user' ? '#0070f3' : '#f0f0f0',
-            color: msg.role === 'user' ? '#fff' : '#000',
-            borderRadius: 12,
-            padding: '8px 14px',
-            fontSize: 14,
+            background: msg.role === 'user' ? 'var(--user-bubble-bg)' : 'var(--surface)',
+            color: msg.role === 'user' ? 'var(--user-bubble-text)' : 'var(--text-primary)',
+            borderRadius: msg.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+            padding: '10px 16px',
+            fontSize: 16,
+            lineHeight: 1.6,
             cursor: msg.role === 'user' ? 'pointer' : 'default',
           }}
         >
@@ -85,18 +88,20 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
         <div style={{
           alignSelf: 'flex-start',
           maxWidth: '75%',
-          background: '#f0f0f0',
-          borderRadius: 12,
-          padding: '8px 14px',
-          fontSize: 14,
-          opacity: 0.85,
+          background: 'var(--surface)',
+          color: 'var(--text-primary)',
+          borderRadius: '18px 18px 18px 4px',
+          padding: '10px 16px',
+          fontSize: 16,
+          lineHeight: 1.6,
+          opacity: 0.9,
         }}>
           <Markdown>{streamingText}</Markdown>
         </div>
       )}
 
       {streaming && !streamingText && (
-        <div style={{ alignSelf: 'flex-start', color: '#999', fontSize: 13 }}>
+        <div style={{ alignSelf: 'flex-start', color: 'var(--text-muted)', fontSize: 14 }}>
           Thinking…
         </div>
       )}
@@ -109,7 +114,7 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0,0,0,0.4)',
+            background: 'rgba(0,0,0,0.6)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -119,7 +124,8 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              background: '#fff',
+              background: 'var(--surface)',
+              border: '1px solid var(--border)',
               borderRadius: 8,
               padding: 20,
               maxWidth: 560,
@@ -131,27 +137,28 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <strong style={{ fontSize: 14 }}>Sent context</strong>
-              <span style={{ fontSize: 12, color: '#666' }}>
+              <strong style={{ fontSize: 14, color: 'var(--text-primary)' }}>Sent context</strong>
+              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                 ~{estimateTokens(inspectingContext)} tokens
               </span>
             </div>
             <div style={{
               flex: 1,
               overflowY: 'auto',
-              fontSize: 12,
+              fontSize: 13,
               lineHeight: 1.5,
-              background: '#f5f5f5',
+              background: 'var(--bg)',
+              color: 'var(--text-primary)',
               padding: 12,
               borderRadius: 4,
             }}>
               {!inspectingSummary && inspectingRuns.length === 0 ? (
-                <span style={{ color: '#999' }}>(no prior context)</span>
+                <span style={{ color: 'var(--text-muted)' }}>(no prior context)</span>
               ) : (
                 <>
                   {inspectingSummary && (
                     <div style={{ marginBottom: 12 }}>
-                      <div style={{ fontWeight: 600, fontSize: 11, color: '#666', marginBottom: 4 }}>
+                      <div style={{ fontWeight: 600, fontSize: 11, color: 'var(--text-secondary)', marginBottom: 4 }}>
                         PREVIOUS SESSION SUMMARY
                       </div>
                       <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{inspectingSummary}</div>
@@ -160,9 +167,9 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
                   {inspectingRuns.map((run, i) => (
                     <div key={run.user.timestamp || i}>
                       {(i > 0 || inspectingSummary) && (
-                        <hr style={{ border: 'none', borderTop: '1px solid #ddd', margin: '10px 0' }} />
+                        <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '10px 0' }} />
                       )}
-                      <div style={{ fontWeight: 600, fontSize: 11, color: '#666', marginBottom: 6 }}>
+                      <div style={{ fontWeight: 600, fontSize: 11, color: 'var(--text-secondary)', marginBottom: 6 }}>
                         RUN {i + 1}
                       </div>
                       <div style={{ marginBottom: 6 }}>
