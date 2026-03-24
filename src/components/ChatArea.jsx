@@ -1,10 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { buildContextString, extractSummary, groupIntoRuns } from '../utils.js'
 
 function estimateTokens(text) {
   if (!text) return 0
   return Math.ceil(text.length / 4)
+}
+
+function MarkdownContent({ children }) {
+  return (
+    <div className="markdown-body">
+      <Markdown remarkPlugins={[remarkGfm]}>{children}</Markdown>
+    </div>
+  )
 }
 
 function getDisplayContext(msg, index, messages) {
@@ -92,14 +101,14 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
         >
           {msg.role === 'user'
             ? msg.content
-            : <Markdown>{msg.content}</Markdown>
+            : <MarkdownContent>{msg.content}</MarkdownContent>
           }
         </div>
       ))}
 
       {streaming && streamingText && (
         <div style={{ ...assistantBubbleStyle, opacity: 0.9 }}>
-          <Markdown>{streamingText}</Markdown>
+          <MarkdownContent>{streamingText}</MarkdownContent>
         </div>
       )}
 
@@ -188,7 +197,7 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
                       {run.assistant && (
                         <div>
                           <span style={{ fontWeight: 500 }}>Assistant: </span>
-                          <Markdown>{run.assistant.content}</Markdown>
+                          <MarkdownContent>{run.assistant.content}</MarkdownContent>
                         </div>
                       )}
                     </div>
