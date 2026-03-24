@@ -93,7 +93,16 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
                 onBlur={confirmEdit}
                 onKeyDown={handleKeyDown}
                 onClick={e => e.stopPropagation()}
-                style={{ flex: 1, fontSize: 13, padding: '2px 4px' }}
+                style={{
+                  flex: 1,
+                  fontSize: 15,
+                  padding: '2px 4px',
+                  background: 'var(--surface)',
+                  color: 'var(--text-primary)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 3,
+                  outline: 'none',
+                }}
               />
             ) : (
               <span style={{
@@ -114,12 +123,28 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
               >
                 <button
                   onClick={() => startEdit(conv)}
-                  style={{ fontSize: 11, padding: '1px 5px', cursor: 'pointer' }}
+                  style={{
+                    fontSize: 11,
+                    padding: '1px 5px',
+                    cursor: 'pointer',
+                    background: 'var(--surface-hover)',
+                    color: 'var(--text-secondary)',
+                    border: '1px solid var(--border)',
+                    borderRadius: 3,
+                  }}
                   title="Rename"
                 >✎</button>
                 <button
                   onClick={() => handleDeleteConv(conv)}
-                  style={{ fontSize: 11, padding: '1px 5px', cursor: 'pointer' }}
+                  style={{
+                    fontSize: 11,
+                    padding: '1px 5px',
+                    cursor: 'pointer',
+                    background: 'var(--surface-hover)',
+                    color: 'var(--text-secondary)',
+                    border: '1px solid var(--border)',
+                    borderRadius: 3,
+                  }}
                   title="Delete"
                 >✕</button>
               </div>
