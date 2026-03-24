@@ -39,7 +39,8 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
       summary,
       history,
       (chunk) => win.webContents.send('stream:chunk', chunk),
-      (info) => win.webContents.send('stream:rate-limit', info)
+      (info)  => win.webContents.send('stream:rate-limit', info),
+      (tool)  => win.webContents.send('stream:tool-start', tool)
     )
 
     // Append assistant message with authoritative result
