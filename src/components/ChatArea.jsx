@@ -23,7 +23,7 @@ const assistantBubbleStyle = {
   lineHeight: 1.6,
 }
 
-export default function ChatArea({ conversation, streamingText, streaming }) {
+export default function ChatArea({ conversation, streamingText, streaming, searchStatus }) {
   const bottomRef = useRef(null)
   const [inspecting, setInspecting] = useState(null)
 
@@ -101,7 +101,13 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
         </div>
       )}
 
-      {streaming && !streamingText && (
+      {streaming && searchStatus && (
+        <div style={{ alignSelf: 'flex-start', color: 'var(--text-muted)', fontSize: 14 }}>
+          {searchStatus === 'searching' ? 'Searching the web…' : 'Fetching page…'}
+        </div>
+      )}
+
+      {streaming && !streamingText && !searchStatus && (
         <div style={{ alignSelf: 'flex-start', color: 'var(--text-muted)', fontSize: 14 }}>
           Thinking…
         </div>
