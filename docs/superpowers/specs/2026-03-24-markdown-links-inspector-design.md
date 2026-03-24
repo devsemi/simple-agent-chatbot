@@ -1,7 +1,7 @@
 # Design: Markdown Rendering, Link Visibility, and Inspector Trigger
 
 **Date:** 2026-03-24
-**Status:** Approved
+**Status:** Reviewed
 
 ---
 
@@ -25,7 +25,7 @@ Option B: targeted fixes plus extracting a shared `<MarkdownContent>` component 
 
 ### 1. Markdown Rendering
 
-**Package:** Install `remark-gfm`.
+**Package:** Install `remark-gfm`. The project uses `react-markdown` v10 — use `remark-gfm` v4.x, which is compatible with `react-markdown` v8+.
 
 **Component:** Add a `MarkdownContent` component at the top of `ChatArea.jsx`:
 
@@ -40,9 +40,11 @@ function MarkdownContent({ children }) {
 ```
 
 Replace all 3 bare `<Markdown>` calls in `ChatArea.jsx` with `<MarkdownContent>`:
-- Assistant message bubbles (line 95)
-- Streaming bubble (line 102)
-- Inspector modal assistant content (line 191)
+- Inside the `messages.map()` assistant branch (where `msg.role !== 'user'`)
+- Inside the streaming bubble `<div>` (rendered outside the map when `streaming && streamingText`)
+- Inside the inspector modal's `run.assistant` block (where assistant content is rendered per-run)
+
+The third replacement (inspector modal) also ties sections 1 and 3 together: the modal renders prior assistant messages as markdown, and those now benefit from GFM support too.
 
 **CSS:** Scope all markdown-specific styles to `.markdown-body` in `theme.css` to prevent bleed into non-markdown UI elements. Styles to add:
 - Prose spacing: `p`, `ul`, `ol`, `li`, `h1`–`h6`, `blockquote`
@@ -69,20 +71,22 @@ Uses the existing `--accent` token — no new color introduced.
 
 **Trigger moves from user bubble → assistant bubble.**
 
-- Assistant bubbles: add `onClick` handler and `cursor: pointer`
+- Persisted assistant message bubbles: add `onClick` handler and `cursor: pointer`
 - User bubbles: remove `onClick` and set `cursor: default` (inert)
+- **Streaming bubble**: does not receive an `onClick` and keeps `cursor: default` — it looks like an assistant bubble but represents an in-flight response with no preceding user message index resolved yet
+- Modal title: `<strong>Sent context</strong>` (in the modal header section of `ChatArea.jsx`) → `<strong>Context sent for this response</strong>`
 
-**Context resolution:** Clicking an assistant bubble at index `i` resolves to `messages[i-1]` (the preceding user message) for the context lookup. This means `getDisplayContext`, `extractSummary`, and `groupIntoRuns` all work without modification — they continue to receive a user message and its index.
+**Context resolution:** Clicking an assistant bubble at index `i` resolves to `messages[i-1]` (the preceding user message) for the context lookup. This means `getDisplayContext`, `extractSummary`, and `groupIntoRuns` all work without modification.
+
+**Edge case — `i === 0`:** An assistant message at index 0 would have no preceding user message. This is structurally impossible under the current send flow (all conversations begin with a user message), but the click handler should guard against it with a no-op:
 
 ```jsx
 // on assistant bubble click:
 onClick={() => {
-  const userIdx = i - 1
-  setInspecting({ msg: messages[userIdx], index: userIdx })
+  if (i === 0) return
+  setInspecting({ msg: messages[i - 1], index: i - 1 })
 }}
 ```
-
-**Modal title:** "Sent context" → "Context sent for this response"
 
 ---
 
@@ -90,8 +94,8 @@ onClick={() => {
 
 | File | Change |
 |------|--------|
-| `package.json` | Add `remark-gfm` dependency |
-| `src/components/ChatArea.jsx` | Add `MarkdownContent` component; swap `<Markdown>` → `<MarkdownContent>`; move inspector click to assistant bubbles; user bubbles become inert; update modal title |
+| `package.json` | Add `remark-gfm` v4.x dependency |
+| `src/components/ChatArea.jsx` | Add `MarkdownContent` component; replace 3× `<Markdown>` with `<MarkdownContent>`; move inspector click to persisted assistant bubbles with `i === 0` guard; user bubbles become inert; streaming bubble keeps no click handler; update modal title |
 | `src/theme.css` | Add `.markdown-body` prose + table CSS; add `.markdown-body a` link color |
 
 ---
@@ -100,4 +104,4 @@ onClick={() => {
 
 - Syntax highlighting for code blocks (separate concern)
 - Markdown rendering in user message bubbles (user messages are plain text)
-- Inspector for streaming messages (no preceding user message resolved yet)
+- Inspector on the streaming bubble (in-flight response, no resolved user message index)
