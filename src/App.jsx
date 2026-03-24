@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import Sidebar from './components/Sidebar.jsx'
 import TopBar from './components/TopBar.jsx'
 import ChatArea from './components/ChatArea.jsx'
@@ -9,6 +9,7 @@ export default function App() {
   const [conversations, setConversations] = useState([])
   const [selected, setSelected] = useState(null) // full conversation object
   const [streaming, setStreaming] = useState(false)
+  const lastSummarized = useRef({}) // { [convId]: messageCount } — avoids redundant summary spawns
   const [streamingText, setStreamingText] = useState('')
   const [searchStatus, setSearchStatus] = useState(null)
   const [claudeFound, setClaudeFound] = useState(true)
@@ -30,8 +31,13 @@ export default function App() {
   }
 
   async function selectConversation(id) {
+    if (streaming) return
     if (selected && selected.messages.length > 0) {
-      window.api.generateSummary(selected.id, selected.messages)
+      const prevCount = lastSummarized.current[selected.id] ?? 0
+      if (selected.messages.length > prevCount) {
+        window.api.generateSummary(selected.id, selected.messages)
+        lastSummarized.current[selected.id] = selected.messages.length
+      }
     }
     const conv = await window.api.loadConversation(id)
     setSelected(conv)
@@ -107,7 +113,7 @@ export default function App() {
       if (tool === 'WebFetch')  setSearchStatus('fetching')
     })
 
-    await window.api.sendMessage(selected.id, message, selected.summary || '')
+    await window.api.sendMessage(selected.id, message, selected.summary || '', selected.messages)
   }, [selected, streaming])
 
   if (!claudeFound) {

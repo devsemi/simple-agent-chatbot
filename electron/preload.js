@@ -9,31 +9,36 @@ contextBridge.exposeInMainWorld('api', {
   deleteConversation: (id) => ipcRenderer.invoke('conversations:delete', id),
 
   // Messaging
-  sendMessage: (id, message, summary) =>
-    ipcRenderer.invoke('conversations:send-message', id, message, summary),
+  sendMessage: (id, message, summary, history) =>
+    ipcRenderer.invoke('conversations:send-message', id, message, summary, history),
   generateSummary: (id, messages) =>
     ipcRenderer.invoke('conversations:generate-summary', id, messages),
 
   // Streaming events from main → renderer
   onStreamChunk: (callback) => {
-    ipcRenderer.on('stream:chunk', (_event, chunk) => callback(chunk))
-    return () => ipcRenderer.removeAllListeners('stream:chunk')
+    const listener = (_event, chunk) => callback(chunk)
+    ipcRenderer.on('stream:chunk', listener)
+    return () => ipcRenderer.removeListener('stream:chunk', listener)
   },
   onStreamEnd: (callback) => {
-    ipcRenderer.on('stream:end', (_event, result) => callback(result))
-    return () => ipcRenderer.removeAllListeners('stream:end')
+    const listener = (_event, result) => callback(result)
+    ipcRenderer.on('stream:end', listener)
+    return () => ipcRenderer.removeListener('stream:end', listener)
   },
   onStreamError: (callback) => {
-    ipcRenderer.on('stream:error', (_event, error) => callback(error))
-    return () => ipcRenderer.removeAllListeners('stream:error')
+    const listener = (_event, error) => callback(error)
+    ipcRenderer.on('stream:error', listener)
+    return () => ipcRenderer.removeListener('stream:error', listener)
   },
   onRateLimit: (callback) => {
-    ipcRenderer.on('stream:rate-limit', (_event, info) => callback(info))
-    return () => ipcRenderer.removeAllListeners('stream:rate-limit')
+    const listener = (_event, info) => callback(info)
+    ipcRenderer.on('stream:rate-limit', listener)
+    return () => ipcRenderer.removeListener('stream:rate-limit', listener)
   },
   onToolStart: (callback) => {
-    ipcRenderer.on('stream:tool-start', (_event, tool) => callback(tool))
-    return () => ipcRenderer.removeAllListeners('stream:tool-start')
+    const listener = (_event, tool) => callback(tool)
+    ipcRenderer.on('stream:tool-start', listener)
+    return () => ipcRenderer.removeListener('stream:tool-start', listener)
   },
 
   // Claude CLI check

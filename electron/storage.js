@@ -14,7 +14,6 @@ function ensureDataDir() {
 }
 
 function readIndex() {
-  ensureDataDir()
   return JSON.parse(fs.readFileSync(INDEX_PATH, 'utf8'))
 }
 

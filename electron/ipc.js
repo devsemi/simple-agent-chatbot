@@ -4,28 +4,33 @@ const { resolveCLI, buildSystemPrompt, sendMessage, generateSummary } = require(
 
 storage.ensureDataDir()
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+function validateId(id) {
+  if (!id || !UUID_RE.test(id)) throw new Error(`Invalid conversation id: ${id}`)
+}
+
 ipcMain.handle('conversations:list', () => storage.listConversations())
 
-ipcMain.handle('conversations:load', (_e, id) => storage.loadConversation(id))
+ipcMain.handle('conversations:load', (_e, id) => { validateId(id); return storage.loadConversation(id) })
 
 ipcMain.handle('conversations:create', () => storage.createConversation())
 
-ipcMain.handle('conversations:rename', (_e, id, name) =>
-  storage.renameConversation(id, name)
-)
+ipcMain.handle('conversations:rename', (_e, id, name) => {
+  validateId(id)
+  return storage.renameConversation(id, name)
+})
 
-ipcMain.handle('conversations:delete', (_e, id) =>
-  storage.deleteConversation(id)
-)
+ipcMain.handle('conversations:delete', (_e, id) => {
+  validateId(id)
+  return storage.deleteConversation(id)
+})
 
-ipcMain.handle('conversations:send-message', async (event, id, userMessage, summary) => {
+ipcMain.handle('conversations:send-message', async (event, id, userMessage, summary, history) => {
+  validateId(id)
   const win = BrowserWindow.fromWebContents(event.sender)
 
-  // Load history BEFORE appending new user message
-  const conv = storage.loadConversation(id)
-  const history = conv.messages
-
-  const sentContext = buildSystemPrompt(summary, history)
+  // history is passed from the renderer (selected.messages before the new user message)
+  const sentContext = buildSystemPrompt(summary, history || [])
   storage.appendMessage(id, {
     role: 'user',
     content: userMessage,

@@ -76,7 +76,7 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
     }}>
       {conversation.messages.map((msg, i) => (
         <div
-          key={i}
+          key={msg.timestamp || i}
           onClick={msg.role === 'user' ? () => setInspecting({ msg, index: i }) : undefined}
           style={{
             alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
