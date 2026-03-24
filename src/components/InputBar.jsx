@@ -18,6 +18,8 @@ export default function InputBar({ disabled, onSend }) {
     onSend(trimmed)
   }
 
+  const isInactive = disabled || !value.trim()
+
   return (
     <div style={{
       borderTop: '1px solid var(--border)',
@@ -59,17 +61,17 @@ export default function InputBar({ disabled, onSend }) {
         />
         <button
           onClick={submit}
-          disabled={disabled || !value.trim()}
+          disabled={isInactive}
           style={{
             flexShrink: 0,
             width: 32,
             height: 32,
             borderRadius: '50%',
             border: 'none',
-            background: (disabled || !value.trim()) ? 'var(--surface-hover)' : 'var(--accent)',
-            color: (disabled || !value.trim()) ? 'var(--text-muted)' : 'var(--bg)',
+            background: isInactive ? 'var(--surface-hover)' : 'var(--accent)',
+            color: isInactive ? 'var(--text-muted)' : 'var(--bg)',
             fontSize: 18,
-            cursor: (disabled || !value.trim()) ? 'not-allowed' : 'pointer',
+            cursor: isInactive ? 'not-allowed' : 'pointer',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

@@ -41,6 +41,16 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
     if (window.confirm(`Delete "${conv.name}"? This cannot be undone.`)) onDelete(conv.id)
   }
 
+  const actionBtnStyle = {
+    fontSize: 11,
+    padding: '1px 5px',
+    cursor: 'pointer',
+    background: 'var(--surface-hover)',
+    color: 'var(--text-secondary)',
+    border: '1px solid var(--border)',
+    borderRadius: 3,
+  }
+
   return (
     <div style={{
       width: 220,
@@ -121,32 +131,8 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
                 style={{ display: 'flex', gap: 2, flexShrink: 0 }}
                 onClick={e => e.stopPropagation()}
               >
-                <button
-                  onClick={() => startEdit(conv)}
-                  style={{
-                    fontSize: 11,
-                    padding: '1px 5px',
-                    cursor: 'pointer',
-                    background: 'var(--surface-hover)',
-                    color: 'var(--text-secondary)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 3,
-                  }}
-                  title="Rename"
-                >✎</button>
-                <button
-                  onClick={() => handleDeleteConv(conv)}
-                  style={{
-                    fontSize: 11,
-                    padding: '1px 5px',
-                    cursor: 'pointer',
-                    background: 'var(--surface-hover)',
-                    color: 'var(--text-secondary)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 3,
-                  }}
-                  title="Delete"
-                >✕</button>
+                <button onClick={() => startEdit(conv)} style={actionBtnStyle} title="Rename">✎</button>
+                <button onClick={() => handleDeleteConv(conv)} style={actionBtnStyle} title="Delete">✕</button>
               </div>
             )}
           </div>

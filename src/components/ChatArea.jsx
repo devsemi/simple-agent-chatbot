@@ -12,6 +12,17 @@ function getDisplayContext(msg, index, messages) {
   return buildContextString('', messages.slice(0, index))
 }
 
+const assistantBubbleStyle = {
+  alignSelf: 'flex-start',
+  maxWidth: '75%',
+  background: 'var(--surface)',
+  color: 'var(--text-primary)',
+  borderRadius: '18px 18px 18px 4px',
+  padding: '10px 16px',
+  fontSize: 16,
+  lineHeight: 1.6,
+}
+
 export default function ChatArea({ conversation, streamingText, streaming }) {
   const bottomRef = useRef(null)
   const [inspecting, setInspecting] = useState(null)
@@ -85,17 +96,7 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
       ))}
 
       {streaming && streamingText && (
-        <div style={{
-          alignSelf: 'flex-start',
-          maxWidth: '75%',
-          background: 'var(--surface)',
-          color: 'var(--text-primary)',
-          borderRadius: '18px 18px 18px 4px',
-          padding: '10px 16px',
-          fontSize: 16,
-          lineHeight: 1.6,
-          opacity: 0.9,
-        }}>
+        <div style={{ ...assistantBubbleStyle, opacity: 0.9 }}>
           <Markdown>{streamingText}</Markdown>
         </div>
       )}
