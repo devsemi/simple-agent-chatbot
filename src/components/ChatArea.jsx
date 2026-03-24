@@ -12,6 +12,8 @@ function getDisplayContext(msg, index, messages) {
   return buildContextString('', messages.slice(0, index))
 }
 
+const statusTextStyle = { alignSelf: 'flex-start', color: 'var(--text-muted)', fontSize: 14 }
+
 const assistantBubbleStyle = {
   alignSelf: 'flex-start',
   maxWidth: '75%',
@@ -102,13 +104,13 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
       )}
 
       {streaming && searchStatus && (
-        <div style={{ alignSelf: 'flex-start', color: 'var(--text-muted)', fontSize: 14 }}>
+        <div style={statusTextStyle}>
           {searchStatus === 'searching' ? 'Searching the web…' : 'Fetching page…'}
         </div>
       )}
 
       {streaming && !streamingText && !searchStatus && (
-        <div style={{ alignSelf: 'flex-start', color: 'var(--text-muted)', fontSize: 14 }}>
+        <div style={statusTextStyle}>
           Thinking…
         </div>
       )}

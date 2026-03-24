@@ -78,10 +78,10 @@ export default function App() {
     }))
 
     const cleanup1 = window.api.onStreamChunk((chunk) => {
-      setSearchStatus(null)
+      setSearchStatus(prev => prev ? null : prev)
       setStreamingText((prev) => prev + chunk)
     })
-    let cleanup5
+    let cleanup5 = () => {}
     const cleanup2 = window.api.onStreamEnd(async () => {
       cleanup1(); cleanup2(); cleanup3(); cleanup4(); cleanup5()
       setStreaming(false)

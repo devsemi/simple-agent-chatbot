@@ -74,8 +74,7 @@ function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onTool
               if (block.type === 'text' && block.text) {
                 onChunk(block.text)
               } else if (block.type === 'tool_use' && onToolStart) {
-                if (block.name === 'WebSearch') onToolStart('WebSearch')
-                if (block.name === 'WebFetch')  onToolStart('WebFetch')
+                onToolStart(block.name)
               }
             }
           } else if (event.type === 'rate_limit_event') {
