@@ -3,6 +3,8 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { buildContextString, extractSummary, groupIntoRuns } from '../utils.js'
 
+const REMARK_PLUGINS = [remarkGfm]
+
 function estimateTokens(text) {
   if (!text) return 0
   return Math.ceil(text.length / 4)
@@ -11,7 +13,7 @@ function estimateTokens(text) {
 function MarkdownContent({ children }) {
   return (
     <div className="markdown-body">
-      <Markdown remarkPlugins={[remarkGfm]}>{children}</Markdown>
+      <Markdown remarkPlugins={REMARK_PLUGINS}>{children}</Markdown>
     </div>
   )
 }
@@ -83,10 +85,12 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
       gap: 14,
       background: 'var(--bg)',
     }}>
-      {conversation.messages.map((msg, i) => (
+      {conversation.messages.map((msg, i) => {
+        const inspectable = msg.role === 'assistant' && i > 0
+        return (
         <div
           key={msg.timestamp || i}
-          onClick={msg.role === 'assistant' && i > 0 ? () => setInspecting({ msg: messages[i - 1], index: i - 1 }) : undefined}
+          onClick={inspectable ? () => setInspecting({ msg: messages[i - 1], index: i - 1 }) : undefined}
           style={{
             alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
             maxWidth: '75%',
@@ -96,7 +100,7 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
             padding: '10px 16px',
             fontSize: 16,
             lineHeight: 1.6,
-            cursor: msg.role === 'assistant' && i > 0 ? 'pointer' : 'default',
+            cursor: inspectable ? 'pointer' : 'default',
           }}
         >
           {msg.role === 'user'
@@ -111,7 +115,7 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
               </>
           }
         </div>
-      ))}
+      )})}
 
       {streaming && streamingText && (
         <div style={{ ...assistantBubbleStyle, opacity: 0.9 }}>
