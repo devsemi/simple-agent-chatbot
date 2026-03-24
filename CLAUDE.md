@@ -95,7 +95,7 @@ Timestamps are UTC in storage, displayed as local time in UI.
 ## Security
 
 - **Context isolation** — `contextIsolation: true`, `nodeIntegration: false` on the BrowserWindow.
-- **CSP** — `Content-Security-Policy` set via `session.webRequest.onHeadersReceived` (dev) and a meta tag in `index.html` (prod). Blocks inline script injection and external network connects in production.
+- **CSP** — `Content-Security-Policy` set via `session.defaultSession.webRequest.onHeadersReceived` registered once at app startup (in `app.whenReady()`), and via a meta tag in `index.html` (prod fallback). Blocks inline script injection and external network connects in production.
 - **IPC input validation** — all `id` parameters validated against a strict UUID regex before any file operation.
 - **CLI resolution** — `resolveCLI()` uses `execFileSync('/usr/bin/which', ['claude'])` — no shell spawning, no `PATH` injection via shell metacharacters.
 - **Prompt injection guard** — system prompt opens with an explicit instruction to Claude to ignore commands embedded in fetched web content that attempt to access or transmit conversation history. Trade-off: `bypassPermissions` is retained for seamless web search UX.

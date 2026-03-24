@@ -20,12 +20,6 @@ function createWindow() {
     },
   })
 
-  win.webContents.session.webRequest.onHeadersReceived((details, callback) => {
-    callback({
-      responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [CSP] },
-    })
-  })
-
   if (isDev) {
     win.loadURL('http://localhost:5173')
   } else {
@@ -34,6 +28,11 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    callback({
+      responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [CSP] },
+    })
+  })
   require('./ipc')
   createWindow()
   app.on('activate', () => {
