@@ -2,6 +2,14 @@
 
 Personal macOS desktop chatbot app using Electron + React. Spawns the `claude` CLI as a subprocess for AI responses. Stores multi-conversation history in local JSON files.
 
+## In-Flight Work
+
+**Web search feature** — spec and plan written, implementation not started.
+
+- Plan: `docs/superpowers/plans/2026-03-24-web-search.md` — 7 tasks, all code spelled out
+- Spec: `docs/superpowers/specs/2026-03-24-web-search-design.md`
+- To execute: use `superpowers:subagent-driven-development` or `superpowers:executing-plans` skill on the plan above
+
 ## Dev Commands
 
 Requires two terminals running simultaneously:
