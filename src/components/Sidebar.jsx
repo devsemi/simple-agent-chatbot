@@ -44,15 +44,24 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
   return (
     <div style={{
       width: 220,
-      borderRight: '1px solid #ddd',
+      borderRight: '1px solid var(--border)',
       display: 'flex',
       flexDirection: 'column',
-      background: '#f5f5f5',
+      background: 'var(--bg)',
     }}>
-      <div style={{ padding: '12px 8px', borderBottom: '1px solid #ddd' }}>
+      <div style={{ padding: '12px 8px', borderBottom: '1px solid var(--border)' }}>
         <button
           onClick={onNew}
-          style={{ width: '100%', padding: '6px 0', cursor: 'pointer' }}
+          style={{
+            width: '100%',
+            padding: '8px 0',
+            cursor: 'pointer',
+            background: 'var(--surface)',
+            border: '1px solid var(--border)',
+            borderRadius: 6,
+            color: 'var(--text-primary)',
+            fontSize: 15,
+          }}
         >
           + New
         </button>
@@ -67,10 +76,13 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
             style={{
               display: 'flex',
               alignItems: 'center',
-              padding: '10px 12px',
+              padding: '11px 14px',
               cursor: 'pointer',
-              background: conv.id === selectedId ? '#dce8ff' : 'transparent',
-              borderBottom: '1px solid #eee',
+              background: conv.id === selectedId
+                ? 'var(--user-bubble-bg)'
+                : hoveredId === conv.id ? 'var(--surface)' : 'transparent',
+              borderBottom: '1px solid var(--border)',
+              borderLeft: conv.id === selectedId ? '2px solid var(--accent)' : '2px solid transparent',
             }}
           >
             {editingId === conv.id ? (
@@ -86,10 +98,11 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
             ) : (
               <span style={{
                 flex: 1,
-                fontSize: 13,
+                fontSize: 15,
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
+                color: conv.id === selectedId ? 'var(--user-bubble-text)' : 'var(--text-secondary)',
               }}>
                 {conv.name}
               </span>
@@ -114,7 +127,7 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
           </div>
         ))}
         {conversations.length === 0 && (
-          <div style={{ padding: 12, fontSize: 12, color: '#999' }}>
+          <div style={{ padding: 12, fontSize: 13, color: 'var(--text-muted)' }}>
             No conversations yet
           </div>
         )}
