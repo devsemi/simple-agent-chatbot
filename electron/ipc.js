@@ -39,6 +39,7 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
   })
 
   try {
+    const startTime = Date.now()
     const result = await sendMessage(
       userMessage,
       summary,
@@ -47,12 +48,14 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
       (info)  => win.webContents.send('stream:rate-limit', info),
       (tool)  => win.webContents.send('stream:tool-start', tool)
     )
+    const duration_ms = Date.now() - startTime
 
     // Append assistant message with authoritative result
     storage.appendMessage(id, {
       role: 'assistant',
       content: result,
       timestamp: new Date().toISOString(),
+      duration_ms,
     })
 
     win.webContents.send('stream:end', result)
