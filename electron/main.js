@@ -6,7 +6,7 @@ const isDev = process.env.NODE_ENV === 'development'
 // Content Security Policy — restricts script/style sources to mitigate XSS
 // Dev: permits Vite dev server + HMR websocket. Prod: locks down to self only.
 const CSP = isDev
-  ? "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://localhost:5173 ws://localhost:5173"
+  ? "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://localhost:5173 ws://localhost:5173"
   : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'"
 
 function createWindow() {

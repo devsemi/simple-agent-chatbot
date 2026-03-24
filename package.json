@@ -5,7 +5,7 @@
   "main": "electron/main.js",
   "scripts": {
     "dev:renderer": "vite",
-    "dev:electron": "electron electron/main.js",
+    "dev:electron": "NODE_ENV=development electron electron/main.js",
     "build": "vite build"
   },
   "keywords": [],
