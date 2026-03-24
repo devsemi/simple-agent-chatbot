@@ -10,16 +10,20 @@ All notable changes to this project are documented here.
 
 - Sent context inspector: click any sent message bubble to see the exact `--system-prompt` injected into the Claude subprocess, formatted as numbered runs (Run 1, Run 2, …) with dividers, Markdown-rendered assistant content, and a prior-session summary section if present
 - Token estimate shown in the inspector header (`~N tokens`)
+- Gemini-inspired dark theme: CSS custom properties in `src/theme.css` (palette, typography, code blocks, dark scrollbars); all components updated to use `var(--*)` tokens
 
 ### Changed
 
 - Rename and Delete controls moved from TopBar into sidebar conversation list items — revealed on hover via ✎ / ✕ icon buttons, with inline rename editing inside the sidebar item
 - TopBar simplified to display-only (shows conversation name only)
+- InputBar restyled as a pill-shaped input container with circular send button
+- User message bubbles use a dark blue tint (`--user-bubble-bg`); assistant bubbles use surface color
 
 ### Fixed
 
 - Double-invocation of `onRename` when Enter keypress triggers both `onKeyDown` and the subsequent unmount-triggered `onBlur`; guarded with a ref flag
 - Sent context inspector showed "(no prior context)" for pre-existing messages and during streaming; fixed by reconstructing context from message history and attaching `sentContext` to optimistic messages
+- White scrollbar track and thumb visible against dark background; replaced with dark webkit scrollbar styles
 
 ---
 

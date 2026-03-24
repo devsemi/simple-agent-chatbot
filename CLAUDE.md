@@ -40,6 +40,7 @@ The app has two processes that communicate via IPC:
 | `src/components/ChatArea.jsx` | Message history + streaming display (react-markdown), sent-context inspector modal |
 | `src/components/InputBar.jsx` | Textarea, Send, IME-safe Enter handling |
 | `src/utils.js` | `buildContextString`, `extractSummary`, `groupIntoRuns` — shared context helpers |
+| `src/theme.css` | CSS custom properties (palette, typography, scrollbars, code blocks) |
 
 ## Claude CLI Invocation
 
