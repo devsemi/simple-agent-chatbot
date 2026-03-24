@@ -189,7 +189,16 @@ export default function ChatArea({ conversation, streamingText, streaming }) {
             </div>
             <button
               onClick={() => setInspecting(null)}
-              style={{ alignSelf: 'flex-end', fontSize: 12 }}
+              style={{
+                alignSelf: 'flex-end',
+                fontSize: 13,
+                padding: '4px 12px',
+                background: 'var(--surface-hover)',
+                color: 'var(--text-secondary)',
+                border: '1px solid var(--border)',
+                borderRadius: 4,
+                cursor: 'pointer',
+              }}
             >
               Close
             </button>
