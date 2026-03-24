@@ -45,3 +45,26 @@ pre code {
   font-size: 0.875em;
   color: var(--text-primary);
 }
+
+/* Dark scrollbars */
+body {
+  background: var(--bg);
+  margin: 0;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--surface-hover);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3a3a;
+}
