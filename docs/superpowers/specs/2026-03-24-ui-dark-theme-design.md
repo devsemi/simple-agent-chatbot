@@ -36,7 +36,7 @@ Base font: `system-ui` (maps to SF Pro on macOS — no change needed).
 | Sidebar items, buttons | 15px | 400 |
 | TopBar title | 16px | 500 |
 | Inline code | 14px | 400 |
-| Secondary text, "Thinking…" | 13–14px | 400 |
+| Secondary text, "Thinking…" | 13px | 400 |
 
 Line height for message bubbles: `1.6`.
 
@@ -46,7 +46,7 @@ Both user and assistant use bubble style:
 
 - **User:** right-aligned, `background: var(--user-bubble-bg)`, `color: var(--user-bubble-text)`, `border-radius: 18px 18px 4px 18px`
 - **Assistant:** left-aligned, `background: var(--surface)`, `color: var(--text-primary)`, `border-radius: 18px 18px 18px 4px`
-- Max width: 72–75% of chat area
+- Max width: 75% of chat area
 - Padding: `10px 16px`
 - Gap between messages: `14px`
 
@@ -66,7 +66,7 @@ Inactive items: `color: var(--text-secondary)`, hover `background: var(--surface
 |---|---|
 | `src/theme.css` | **New.** All CSS variable declarations |
 | `src/index.jsx` | Add `import './theme.css'` |
-| `src/App.jsx` | Rate-limit banner colors; root `background: var(--bg)` |
+| `src/App.jsx` | Rate-limit banner: `background: var(--surface)`, `border-color: var(--border)`, `color: var(--text-secondary)`; root `background: var(--bg)` |
 | `src/components/Sidebar.jsx` | Full restyle with CSS variables |
 | `src/components/TopBar.jsx` | Background, border, font size |
 | `src/components/ChatArea.jsx` | Bubble colors, border-radius, font sizes, inline code style, "Thinking…" color |
