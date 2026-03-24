@@ -86,7 +86,7 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
       {conversation.messages.map((msg, i) => (
         <div
           key={msg.timestamp || i}
-          onClick={msg.role === 'user' ? () => setInspecting({ msg, index: i }) : undefined}
+          onClick={msg.role === 'assistant' && i > 0 ? () => setInspecting({ msg: messages[i - 1], index: i - 1 }) : undefined}
           style={{
             alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
             maxWidth: '75%',
@@ -96,7 +96,7 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
             padding: '10px 16px',
             fontSize: 16,
             lineHeight: 1.6,
-            cursor: msg.role === 'user' ? 'pointer' : 'default',
+            cursor: msg.role === 'assistant' && i > 0 ? 'pointer' : 'default',
           }}
         >
           {msg.role === 'user'
@@ -155,7 +155,7 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <strong style={{ fontSize: 14, color: 'var(--text-primary)' }}>Sent context</strong>
+              <strong style={{ fontSize: 14, color: 'var(--text-primary)' }}>Context sent for this response</strong>
               <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                 ~{estimateTokens(inspectingContext)} tokens
               </span>
