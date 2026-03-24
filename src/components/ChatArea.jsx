@@ -101,7 +101,14 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
         >
           {msg.role === 'user'
             ? msg.content
-            : <MarkdownContent>{msg.content}</MarkdownContent>
+            : <>
+                <MarkdownContent>{msg.content}</MarkdownContent>
+                {msg.duration_ms != null && (
+                  <div style={{ textAlign: 'right', fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+                    {(msg.duration_ms / 1000).toFixed(1)}s
+                  </div>
+                )}
+              </>
           }
         </div>
       ))}
