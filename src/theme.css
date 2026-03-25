@@ -12,16 +12,6 @@
   --user-bubble-text: #c8e0ff;
 }
 
-/* Placeholder color can't be set via inline style — needs CSS */
-.chat-input::placeholder {
-  color: var(--text-muted);
-}
-
-.chat-input:disabled::placeholder {
-  color: var(--text-muted);
-  opacity: 0.6;
-}
-
 /* Inline code rendered by react-markdown */
 code {
   background: var(--surface-hover);

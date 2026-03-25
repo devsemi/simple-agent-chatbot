@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react'
+import styles from './InputBar.module.css'
 
 export default function InputBar({ disabled, onSend }) {
   const [value, setValue] = useState('')
@@ -21,20 +22,8 @@ export default function InputBar({ disabled, onSend }) {
   const isInactive = disabled || !value.trim()
 
   return (
-    <div style={{
-      borderTop: '1px solid var(--border)',
-      padding: '14px 18px',
-      background: 'var(--bg)',
-    }}>
-      <div style={{
-        display: 'flex',
-        alignItems: 'flex-end',
-        gap: 8,
-        background: 'var(--surface)',
-        border: '1px solid var(--border)',
-        borderRadius: 26,
-        padding: '8px 8px 8px 18px',
-      }}>
+    <div className={styles.root}>
+      <div className={styles.row}>
         <textarea
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -44,39 +33,12 @@ export default function InputBar({ disabled, onSend }) {
           disabled={disabled}
           placeholder={disabled && !value ? 'Create a conversation to start' : 'Type your message…'}
           rows={3}
-          className="chat-input"
-          style={{
-            flex: 1,
-            resize: 'none',
-            fontSize: 16,
-            padding: '4px 0',
-            border: 'none',
-            outline: 'none',
-            background: 'transparent',
-            color: 'var(--text-primary)',
-            fontFamily: 'system-ui',
-            lineHeight: 1.5,
-            opacity: disabled ? 0.5 : 1,
-          }}
+          className={styles.textarea}
         />
         <button
           onClick={submit}
           disabled={isInactive}
-          style={{
-            flexShrink: 0,
-            width: 32,
-            height: 32,
-            borderRadius: '50%',
-            border: 'none',
-            background: isInactive ? 'var(--surface-hover)' : 'var(--accent)',
-            color: isInactive ? 'var(--text-muted)' : 'var(--bg)',
-            fontSize: 18,
-            cursor: isInactive ? 'not-allowed' : 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'background 0.15s',
-          }}
+          className={[styles.sendBtn, !isInactive && styles.active].filter(Boolean).join(' ')}
         >
           ↑
         </button>

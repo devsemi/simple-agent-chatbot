@@ -1,0 +1,75 @@
+/* src/components/InputBar.module.css */
+.root {
+  border-top: 1px solid var(--border);
+  padding: 14px 18px;
+  background: var(--bg);
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  padding: 8px 8px 8px 18px;
+}
+
+/* New: focus glow on wrapper when textarea is focused */
+.row:focus-within {
+  border-color: var(--accent);
+}
+
+.textarea {
+  flex: 1;
+  resize: none;
+  font-size: 16px;
+  padding: 4px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: system-ui;
+  line-height: 1.5;
+}
+
+.textarea:disabled {
+  opacity: 0.5;
+}
+
+/* Moved from theme.css .chat-input::placeholder */
+.textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.textarea:disabled::placeholder {
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+
+.sendBtn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  font-size: 18px;
+  cursor: not-allowed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s; /* preserved from original inline style */
+}
+
+.sendBtn.active {
+  background: var(--accent);
+  color: var(--bg);
+  cursor: pointer;
+}
+
+/* New: hover brightening on active send button */
+.sendBtn.active:hover {
+  filter: brightness(1.15);
+}
