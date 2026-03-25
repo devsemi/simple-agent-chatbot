@@ -5,6 +5,7 @@ const { randomUUID: uuidv4 } = require('crypto')
 
 const DATA_DIR = path.join(os.homedir(), '.claude-chatbot', 'conversations')
 const INDEX_PATH = path.join(DATA_DIR, 'index.json')
+const AGENTS_PATH = path.join(os.homedir(), '.claude-chatbot', 'agents.json')
 
 function ensureDataDir() {
   fs.mkdirSync(DATA_DIR, { recursive: true })
@@ -133,6 +134,37 @@ function saveSummary(id, summary) {
   }
 }
 
+function getDefaultAgents() {
+  return {
+    activeAgentId: uuidv4(),
+    agents: [],
+  }
+}
+
+function loadAgents() {
+  fs.mkdirSync(path.dirname(AGENTS_PATH), { recursive: true })
+  if (!fs.existsSync(AGENTS_PATH)) {
+    const data = getDefaultAgents()
+    data.agents.push({
+      id: data.activeAgentId,
+      name: 'Claude',
+      instruction: '',
+      model: 'sonnet',
+      avatar: 'bot',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    })
+    fs.writeFileSync(AGENTS_PATH, JSON.stringify(data, null, 2), 'utf8')
+    return data
+  }
+  return JSON.parse(fs.readFileSync(AGENTS_PATH, 'utf8'))
+}
+
+function saveAgents(data) {
+  fs.mkdirSync(path.dirname(AGENTS_PATH), { recursive: true })
+  fs.writeFileSync(AGENTS_PATH, JSON.stringify(data, null, 2), 'utf8')
+}
+
 module.exports = {
   ensureDataDir,
   listConversations,
@@ -142,4 +174,6 @@ module.exports = {
   deleteConversation,
   appendMessage,
   saveSummary,
+  loadAgents,
+  saveAgents,
 }
