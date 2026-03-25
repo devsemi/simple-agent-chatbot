@@ -1,18 +1,12 @@
 import React from 'react'
+import styles from './TopBar.module.css'
 
 export default function TopBar({ conversation }) {
   return (
-    <div style={{
-      height: 52,
-      borderBottom: '1px solid var(--border)',
-      display: 'flex',
-      alignItems: 'center',
-      padding: '0 18px',
-      background: 'var(--bg)',
-    }}>
+    <div className={styles.root}>
       {!conversation
-        ? <span style={{ color: 'var(--text-muted)', fontSize: 15 }}>No conversations</span>
-        : <span style={{ fontSize: 16, fontWeight: 500, color: 'var(--text-primary)' }}>{conversation.name}</span>
+        ? <span className={styles.empty}>No conversations</span>
+        : <span className={styles.title}>{conversation.name}</span>
       }
     </div>
   )
