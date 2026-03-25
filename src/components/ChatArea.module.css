@@ -137,52 +137,33 @@
   background: var(--border);
 }
 
-.noContext {
-  color: var(--text-muted);
-}
-
 /* ── Modal body content ─────────────────────────────────────────── */
 
-/* Wrapper for the entire summary section */
-.summaryBlock {
-  margin-bottom: 12px;
-}
-
-/* "PREVIOUS SESSION SUMMARY" and "RUN N" labels */
-.runLabel {
+.sectionLabel {
   font-weight: 600;
   font-size: 11px;
   color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   margin-bottom: 6px;
 }
 
-.runDivider {
+.systemPromptBlock,
+.userMessageBlock {
+  font-family: var(--font-mono, 'SF Mono', 'Menlo', 'Consolas', monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px;
+  margin: 0;
+}
+
+.sectionDivider {
   border: none;
   border-top: 1px solid var(--border);
-  margin: 10px 0;
-}
-
-/* Wrapper div for each conversation run */
-.run {}
-
-/* Wrapper div for a User:/Assistant: line (adds bottom spacing on user row) */
-.runRow {
-  margin-bottom: 6px;
-}
-
-/* "User:" / "Assistant:" label span */
-.runRole {
-  font-weight: 500;
-}
-
-/* Pre-wrapped content span inside a run row */
-.runContent {
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-/* Pre-wrapped summary body text */
-.summaryContent {
-  white-space: pre-wrap;
-  word-break: break-word;
+  margin: 14px 0;
 }

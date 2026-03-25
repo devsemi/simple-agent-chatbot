@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { buildContextString, extractSummary, groupIntoRuns } from '../utils.js'
 import styles from './ChatArea.module.css'
 
 const REMARK_PLUGINS = [remarkGfm]
@@ -19,29 +18,11 @@ function MarkdownContent({ children }) {
   )
 }
 
-function getDisplayContext(msg, index, messages) {
-  if (msg.sentContext !== undefined) return msg.sentContext
-  return buildContextString('', messages.slice(0, index))
-}
-
 export default function ChatArea({ conversation, streamingText, streaming, searchStatus }) {
   const bottomRef = useRef(null)
-  const [inspecting, setInspecting] = useState(null)
+  const [inspecting, setInspecting] = useState(null) // user message object or null
 
   const messages = conversation?.messages ?? []
-
-  const inspectingContext = useMemo(
-    () => inspecting ? getDisplayContext(inspecting.msg, inspecting.index, messages) : null,
-    [inspecting, messages]
-  )
-  const inspectingSummary = useMemo(
-    () => inspecting ? extractSummary(inspecting.msg) : '',
-    [inspecting]
-  )
-  const inspectingRuns = useMemo(
-    () => inspecting ? groupIntoRuns(messages, inspecting.index) : [],
-    [inspecting, messages]
-  )
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -51,6 +32,15 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
     return <div className={styles.empty}>No conversations yet. Click + to start one.</div>
   }
 
+  // Derive inspector values from the inspected user message
+  const systemPrompt = inspecting
+    ? (inspecting.sentSystemPrompt || inspecting.sentContext || '')
+    : ''
+  const userMessage = inspecting ? inspecting.content : ''
+  const tokenEstimate = inspecting
+    ? estimateTokens(systemPrompt + '\n' + userMessage)
+    : 0
+
   return (
     <div className={styles.root}>
       {conversation.messages.map((msg, i) => {
@@ -58,7 +48,7 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
         return (
           <div
             key={msg.timestamp || i}
-            onClick={inspectable ? () => setInspecting({ msg: messages[i - 1], index: i - 1 }) : undefined}
+            onClick={inspectable ? () => setInspecting(messages[i - 1]) : undefined}
             className={[styles.bubble, styles[msg.role], inspectable && styles.inspectable].filter(Boolean).join(' ')}
           >
             {msg.role === 'user'
@@ -99,39 +89,20 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
           <div className={styles.modal} onClick={e => e.stopPropagation()}>
             <div className={styles.modalHeader}>
               <strong className={styles.modalTitle}>Context sent for this response</strong>
-              <span className={styles.modalTokens}>~{estimateTokens(inspectingContext)} tokens</span>
+              <span className={styles.modalTokens}>~{tokenEstimate} tokens</span>
             </div>
             <div className={styles.modalBody}>
-              {!inspectingSummary && inspectingRuns.length === 0 ? (
-                <span className={styles.noContext}>(no prior context)</span>
-              ) : (
-                <>
-                  {inspectingSummary && (
-                    <div className={styles.summaryBlock}>
-                      <div className={styles.runLabel}>PREVIOUS SESSION SUMMARY</div>
-                      <div className={styles.summaryContent}>{inspectingSummary}</div>
-                    </div>
-                  )}
-                  {inspectingRuns.map((run, i) => (
-                    <div key={run.user.timestamp || i} className={styles.run}>
-                      {(i > 0 || inspectingSummary) && (
-                        <hr className={styles.runDivider} />
-                      )}
-                      <div className={styles.runLabel}>RUN {i + 1}</div>
-                      <div className={styles.runRow}>
-                        <span className={styles.runRole}>User: </span>
-                        <span className={styles.runContent}>{run.user.content}</span>
-                      </div>
-                      {run.assistant && (
-                        <div>
-                          <span className={styles.runRole}>Assistant: </span>
-                          <MarkdownContent>{run.assistant.content}</MarkdownContent>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </>
-              )}
+              <div className={styles.sectionLabel}>SYSTEM PROMPT</div>
+              <pre className={styles.systemPromptBlock}>
+                {systemPrompt || '(empty)'}
+              </pre>
+
+              <hr className={styles.sectionDivider} />
+
+              <div className={styles.sectionLabel}>USER MESSAGE (stdin)</div>
+              <pre className={styles.userMessageBlock}>
+                {userMessage}
+              </pre>
             </div>
             <button className={styles.modalClose} onClick={() => setInspecting(null)}>
               Close
