@@ -162,6 +162,9 @@
   margin: 10px 0;
 }
 
+/* Wrapper div for each conversation run */
+.run {}
+
 /* Wrapper div for a User:/Assistant: line (adds bottom spacing on user row) */
 .runRow {
   margin-bottom: 6px;
