@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
+import styles from './Sidebar.module.css'
 
 export default function Sidebar({ conversations, selectedId, onSelect, onNew, onRename, onDelete }) {
-  const [hoveredId, setHoveredId] = useState(null)
   const [editingId, setEditingId] = useState(null)
   const [editValue, setEditValue] = useState('')
   const editHandledRef = useRef(false)
@@ -41,59 +41,23 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
     if (window.confirm(`Delete "${conv.name}"? This cannot be undone.`)) onDelete(conv.id)
   }
 
-  const actionBtnStyle = {
-    fontSize: 11,
-    padding: '1px 5px',
-    cursor: 'pointer',
-    background: 'var(--surface-hover)',
-    color: 'var(--text-secondary)',
-    border: '1px solid var(--border)',
-    borderRadius: 3,
-  }
-
   return (
-    <div style={{
-      width: 220,
-      borderRight: '1px solid var(--border)',
-      display: 'flex',
-      flexDirection: 'column',
-      background: 'var(--bg)',
-    }}>
-      <div style={{ padding: '12px 8px', borderBottom: '1px solid var(--border)' }}>
-        <button
-          onClick={onNew}
-          style={{
-            width: '100%',
-            padding: '8px 0',
-            cursor: 'pointer',
-            background: 'var(--surface)',
-            border: '1px solid var(--border)',
-            borderRadius: 6,
-            color: 'var(--text-primary)',
-            fontSize: 15,
-          }}
-        >
+    <div className={styles.root}>
+      <div className={styles.header}>
+        <button onClick={onNew} className={styles.newBtn}>
           + New
         </button>
       </div>
-      <div style={{ flex: 1, overflowY: 'auto' }}>
+      <div className={styles.list}>
         {conversations.map((conv) => (
           <div
             key={conv.id}
-            onMouseEnter={() => setHoveredId(conv.id)}
-            onMouseLeave={() => setHoveredId(null)}
             onClick={() => { if (editingId !== conv.id) onSelect(conv.id) }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              padding: '11px 14px',
-              cursor: 'pointer',
-              background: conv.id === selectedId
-                ? 'var(--user-bubble-bg)'
-                : hoveredId === conv.id ? 'var(--surface)' : 'transparent',
-              borderBottom: '1px solid var(--border)',
-              borderLeft: conv.id === selectedId ? '2px solid var(--accent)' : '2px solid transparent',
-            }}
+            className={[
+              styles.item,
+              conv.id === selectedId && styles.selected,
+              editingId === conv.id && styles.editing,
+            ].filter(Boolean).join(' ')}
           >
             {editingId === conv.id ? (
               <input
@@ -103,42 +67,21 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
                 onBlur={confirmEdit}
                 onKeyDown={handleKeyDown}
                 onClick={e => e.stopPropagation()}
-                style={{
-                  flex: 1,
-                  fontSize: 15,
-                  padding: '2px 4px',
-                  background: 'var(--surface)',
-                  color: 'var(--text-primary)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 3,
-                  outline: 'none',
-                }}
+                className={styles.editInput}
               />
             ) : (
-              <span style={{
-                flex: 1,
-                fontSize: 15,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-                color: conv.id === selectedId ? 'var(--user-bubble-text)' : 'var(--text-secondary)',
-              }}>
+              <span className={[styles.nameSpan, conv.id === selectedId && styles.selected].filter(Boolean).join(' ')}>
                 {conv.name}
               </span>
             )}
-            {hoveredId === conv.id && editingId !== conv.id && (
-              <div
-                style={{ display: 'flex', gap: 2, flexShrink: 0 }}
-                onClick={e => e.stopPropagation()}
-              >
-                <button onClick={() => startEdit(conv)} style={actionBtnStyle} title="Rename">✎</button>
-                <button onClick={() => handleDeleteConv(conv)} style={actionBtnStyle} title="Delete">✕</button>
-              </div>
-            )}
+            <div className={styles.actions} onClick={e => e.stopPropagation()}>
+              <button onClick={() => startEdit(conv)} className={styles.actionBtn} title="Rename">✎</button>
+              <button onClick={() => handleDeleteConv(conv)} className={styles.actionBtn} title="Delete">✕</button>
+            </div>
           </div>
         ))}
         {conversations.length === 0 && (
-          <div style={{ padding: 12, fontSize: 13, color: 'var(--text-muted)' }}>
+          <div className={styles.empty}>
             No conversations yet
           </div>
         )}

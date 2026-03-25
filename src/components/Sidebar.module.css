@@ -1,0 +1,116 @@
+/* src/components/Sidebar.module.css */
+.root {
+  width: 220px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.header {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.newBtn {
+  width: 100%;
+  padding: 8px 0;
+  cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+
+/* New: hover tint on New button */
+.newBtn:hover {
+  background: var(--surface-hover);
+}
+
+.list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  padding: 11px 14px;
+  cursor: pointer;
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+  border-left: 2px solid transparent;
+}
+
+/* New: hover background (replaces hoveredId JS state) */
+.item:hover {
+  background: var(--surface);
+}
+
+.item.selected {
+  background: var(--user-bubble-bg);
+  border-left-color: var(--accent);
+}
+
+/* New: hide actions when rename input is active */
+.item.editing .actions {
+  display: none;
+}
+
+/* Actions hidden by default; revealed on hover via .item:hover .actions */
+.actions {
+  display: none;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+/* New: show actions on hover (replaces hoveredId conditional render) */
+.item:hover .actions {
+  display: flex;
+}
+
+.nameSpan {
+  flex: 1;
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.nameSpan.selected {
+  color: var(--user-bubble-text);
+}
+
+.editInput {
+  flex: 1;
+  font-size: 15px;
+  padding: 2px 4px;
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  outline: none;
+}
+
+.actionBtn {
+  font-size: 11px;
+  padding: 1px 5px;
+  cursor: pointer;
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+/* New: hover tint on action buttons */
+.actionBtn:hover {
+  background: var(--border);
+}
+
+.empty {
+  padding: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
