@@ -13,7 +13,7 @@
 ## File Map
 
 | File | What changes |
-|------|-------------|
+| --- | --- |
 | `package.json` | Add `remark-gfm` dependency |
 | `src/theme.css` | Add `.markdown-body` prose/table/link CSS |
 | `src/components/ChatArea.jsx` | Add `MarkdownContent`; replace 3× `<Markdown>`; move inspector click to assistant bubbles; add timing label |
@@ -24,6 +24,7 @@
 ## How to run the app during development
 
 Two terminals required:
+
 ```bash
 # Terminal 1
 npm run dev:renderer
@@ -37,6 +38,7 @@ NODE_ENV=development npm run dev:electron
 ## Task 1: Install remark-gfm
 
 **Files:**
+
 - Modify: `package.json`
 
 - [ ] **Step 1: Install the package**
@@ -68,6 +70,7 @@ git commit -m "chore: install remark-gfm for GFM table support"
 ## Task 2: Add markdown CSS to theme.css
 
 **Files:**
+
 - Modify: `src/theme.css`
 
 - [ ] **Step 1: Append `.markdown-body` styles to the end of `src/theme.css`**
@@ -155,9 +158,11 @@ git commit -m "style: add .markdown-body prose, table, and link CSS"
 ## Task 3: Add MarkdownContent component and replace Markdown calls
 
 **Files:**
+
 - Modify: `src/components/ChatArea.jsx`
 
 `ChatArea.jsx` currently imports `Markdown` from `react-markdown` and uses it in three places:
+
 1. The assistant branch inside `messages.map()` — line ~95
 2. The streaming bubble — line ~102
 3. The inspector modal's `run.assistant` block — line ~191
@@ -189,11 +194,13 @@ function MarkdownContent({ children }) {
 - [ ] **Step 3: Replace the assistant bubble `<Markdown>` call**
 
 Find (inside `messages.map()`, the assistant branch):
+
 ```jsx
 : <Markdown>{msg.content}</Markdown>
 ```
 
 Replace with:
+
 ```jsx
 : <MarkdownContent>{msg.content}</MarkdownContent>
 ```
@@ -201,11 +208,13 @@ Replace with:
 - [ ] **Step 4: Replace the streaming bubble `<Markdown>` call**
 
 Find:
+
 ```jsx
 <Markdown>{streamingText}</Markdown>
 ```
 
 Replace with:
+
 ```jsx
 <MarkdownContent>{streamingText}</MarkdownContent>
 ```
@@ -213,11 +222,13 @@ Replace with:
 - [ ] **Step 5: Replace the inspector modal `<Markdown>` call**
 
 Find (inside the `run.assistant` block in the inspector modal):
+
 ```jsx
 <Markdown>{run.assistant.content}</Markdown>
 ```
 
 Replace with:
+
 ```jsx
 <MarkdownContent>{run.assistant.content}</MarkdownContent>
 ```
@@ -225,6 +236,7 @@ Replace with:
 - [ ] **Step 6: Start the dev app and verify GFM rendering**
 
 Start both dev terminals (see top of plan). Send a message that produces a table (e.g. "show me a markdown table of the planets"). Verify:
+
 - Table renders as an HTML table with borders and alternating row shading
 - Bullet lists have proper spacing
 - Links are light blue (`#8ab4f8`) and underlined
@@ -241,6 +253,7 @@ git commit -m "feat: add MarkdownContent with remark-gfm, fix table and prose re
 ## Task 4: Move inspector trigger to assistant bubbles
 
 **Files:**
+
 - Modify: `src/components/ChatArea.jsx`
 
 Currently the `onClick` and `cursor: pointer` are on user bubbles. This task moves the trigger to assistant bubbles and makes user bubbles inert.
@@ -248,6 +261,7 @@ Currently the `onClick` and `cursor: pointer` are on user bubbles. This task mov
 - [ ] **Step 1: Update the message bubble div**
 
 Find this block inside `messages.map()`:
+
 ```jsx
 <div
   key={msg.timestamp || i}
@@ -267,6 +281,7 @@ Find this block inside `messages.map()`:
 ```
 
 Replace with:
+
 ```jsx
 <div
   key={msg.timestamp || i}
@@ -288,11 +303,13 @@ Replace with:
 - [ ] **Step 2: Update the modal title**
 
 Find in the inspector modal header:
+
 ```jsx
 <strong style={{ fontSize: 14, color: 'var(--text-primary)' }}>Sent context</strong>
 ```
 
 Replace with:
+
 ```jsx
 <strong style={{ fontSize: 14, color: 'var(--text-primary)' }}>Context sent for this response</strong>
 ```
@@ -315,17 +332,20 @@ git commit -m "feat: move context inspector trigger to assistant bubbles"
 ## Task 5: Add timing label to assistant bubbles
 
 **Files:**
+
 - Modify: `src/components/ChatArea.jsx`
 
 - [ ] **Step 1: Add timing label after MarkdownContent inside the assistant bubble**
 
 Find (inside `messages.map()`, the assistant branch, immediately after the content):
+
 ```jsx
   : <MarkdownContent>{msg.content}</MarkdownContent>
 }
 ```
 
 Replace with:
+
 ```jsx
   : <>
       <MarkdownContent>{msg.content}</MarkdownContent>
@@ -352,6 +372,7 @@ Note: The label will only appear after Task 6 is complete (no `duration_ms` data
 ## Task 6: Record and persist response timing in ipc.js
 
 **Files:**
+
 - Modify: `electron/ipc.js`
 
 The `conversations:send-message` handler currently saves the assistant message without timing. This task adds `startTime` immediately before the `sendMessage(...)` call and includes `duration_ms` in the `appendMessage` call.
@@ -359,6 +380,7 @@ The `conversations:send-message` handler currently saves the assistant message w
 - [ ] **Step 1: Add startTime and duration_ms to the send-message handler**
 
 Find this block in `electron/ipc.js`:
+
 ```js
   try {
     const result = await sendMessage(
@@ -379,6 +401,7 @@ Find this block in `electron/ipc.js`:
 ```
 
 Replace with:
+
 ```js
   try {
     const startTime = Date.now()
@@ -406,6 +429,7 @@ Replace with:
 Send a message. After the response completes, the assistant bubble should show a muted time label (e.g. `4.3s`) in the bottom-right corner.
 
 Verify:
+
 - New messages show the timing label
 - Old messages (no `duration_ms` in storage) show nothing — label is absent, not broken
 - Error responses (if tested) do not crash — no label, no timing field saved

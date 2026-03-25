@@ -35,16 +35,19 @@ during the network operation so the user understands why there is a delay.
 ## CLI Invocation Change
 
 **Before:**
-```
+
+```text
 --tools ""
 ```
 
 **After:**
-```
+
+```text
 --tools "WebSearch,WebFetch" --permission-mode bypassPermissions
 ```
 
 Full command template:
+
 ```bash
 claude -p --output-format stream-json \
   --tools "WebSearch,WebFetch" \
@@ -66,6 +69,7 @@ of (or in addition to) text blocks. The parser must iterate all content blocks.
 ### New event types to handle
 
 **Tool use initiated** (Claude is about to search/fetch):
+
 ```json
 {
   "type": "assistant",
@@ -80,12 +84,14 @@ of (or in addition to) text blocks. The parser must iterate all content blocks.
   }
 }
 ```
+
 → Call `onToolStart("WebSearch")` or `onToolStart("WebFetch")`.
 Note: `WebFetch` event structure is assumed to be identical; spike confirmed `WebSearch`
 only. **Verify `WebFetch` event shape with a spike before merging** — treat this as a
 merge gate.
 
 **Tool result** (search results fed back to Claude):
+
 ```json
 {
   "type": "user",
@@ -94,6 +100,7 @@ merge gate.
   }
 }
 ```
+
 → Ignore. Internal CLI machinery; not displayed to user.
 
 **Multiple searches per response:** Claude may call WebSearch more than once before
@@ -124,15 +131,18 @@ if (event.type === 'assistant') {
 
 1. Replace `'--tools', ''` with `'--tools', 'WebSearch,WebFetch', '--permission-mode', 'bypassPermissions'`
 2. Add optional `onToolStart` callback as 6th parameter to `sendMessage`:
+
    ```js
    function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onToolStart)
    ```
+
 3. Update stream parser to iterate all content blocks (not just `content[0]`)
 4. Emit `onToolStart(toolName)` on `tool_use` blocks for WebSearch and WebFetch
 
 ### `electron/ipc.js`
 
 Add `onToolStart` as 6th argument at the `sendMessage` call site:
+
 ```js
 sendMessage(
   message, summary, history,
@@ -141,12 +151,14 @@ sendMessage(
   (tool)  => win.webContents.send('stream:tool-start', tool)   // NEW
 )
 ```
+
 Payload is a plain tool name string (e.g. `"WebSearch"`), consistent with how
 `stream:chunk` passes a plain string.
 
 ### `electron/preload.js`
 
 Add `onToolStart` to `window.api`, following the existing cleanup pattern:
+
 ```js
 onToolStart: (callback) => {
   ipcRenderer.on('stream:tool-start', (_event, tool) => callback(tool))
@@ -159,19 +171,23 @@ onToolStart: (callback) => {
 - Add `searchStatus` state: `null | "searching" | "fetching"`
 - Add `searchStatus` state: `null | "searching" | "fetching"`
 - In `handleSend`, register `onToolStart` as `cleanup5` alongside `cleanup1`–`cleanup4`:
+
   ```js
   const cleanup5 = window.api.onToolStart((tool) => {
     if (tool === 'WebSearch') setSearchStatus('searching')
     if (tool === 'WebFetch')  setSearchStatus('fetching')
   })
   ```
+
 - On `stream:chunk` → `if (searchStatus) setSearchStatus(null)` (conditional to avoid
   redundant state updates on every streamed token)
 - Update all three termination handlers (`onStreamEnd`, `onStreamError`, and the
   existing inline cleanup block) to include `cleanup5()`:
+
   ```js
   cleanup1(); cleanup2(); cleanup3(); cleanup4(); cleanup5()
   ```
+
 - On `stream:end`   → also `setSearchStatus(null)`
 - On `stream:error` → also `setSearchStatus(null)` (prevents indicator sticking on crash)
 - In `selectConversation` and `handleNew`, add `setSearchStatus(null)` alongside the

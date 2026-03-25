@@ -25,7 +25,7 @@
 
 ## File Structure
 
-```
+```text
 src/
   App.module.css           ← new
   theme.css                ← keep; remove .chat-input (moves to InputBar.module.css)
@@ -46,6 +46,7 @@ src/
 - State modifiers: `.inspectable`, `.active`, `.selected`, `.editing`, `.streaming`
 - Structural containers: `.root`, `.header`, `.body`, `.footer`, `.list`, `.item`, `.actions`
 - Conditional class composition via `.filter(Boolean).join(' ')`:
+
   ```js
   [styles.bubble, styles[msg.role], inspectable && styles.inspectable]
     .filter(Boolean).join(' ')
@@ -80,6 +81,7 @@ src/
 **Classes:** `.root`, `.header`, `.newBtn`, `.list`, `.item`, `.item.selected`, `.nameSpan`, `.nameSpan.selected`, `.actions`, `.editInput`, `.empty`, `.actionBtn`
 
 Key changes:
+
 - **Remove `hoveredId` state**, `setHoveredId`, `onMouseEnter`, `onMouseLeave` entirely
 - Item hover background: `.item:hover` in CSS
 - `.actions` hidden by default (`display: none`), shown via `.item:hover .actions { display: flex }`
@@ -95,7 +97,7 @@ Key changes:
 **Classes:**
 
 | Class | Element |
-|---|---|
+| --- | --- |
 | `.root` | Outer scroll container |
 | `.empty` | "No conversations yet" state |
 | `.bubble` | Base message bubble |
@@ -121,12 +123,14 @@ Key changes:
 | `.noContext` | "(no prior context)" muted span |
 
 Bubble composition:
+
 ```js
 [styles.bubble, styles[msg.role], inspectable && styles.inspectable]
   .filter(Boolean).join(' ')
 ```
 
 Streaming bubble:
+
 ```js
 [styles.bubble, styles.assistant, styles.streaming].join(' ')
 ```
@@ -149,7 +153,7 @@ No dynamic states. Layout shell only.
 These are additions that inline styles could not provide:
 
 | File | Enhancement |
-|---|---|
+| --- | --- |
 | `Sidebar` | `:hover` replaces `hoveredId` JS state entirely |
 | `Sidebar` | `.item:hover .actions` replaces `hoveredId` conditional render |
 | `Sidebar` | `:hover` on New button |

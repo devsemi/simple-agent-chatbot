@@ -13,7 +13,7 @@
 ## File Map
 
 | File | Action |
-|---|---|
+| --- | --- |
 | `src/theme.css` | **Create** — all CSS variable declarations + textarea placeholder rule |
 | `src/index.jsx` | **Modify** — add `import './theme.css'` |
 | `src/App.jsx` | **Modify** — root div bg, rate-limit banner colors |
@@ -27,6 +27,7 @@
 ## Task 1: Create `src/theme.css`
 
 **Files:**
+
 - Create: `src/theme.css`
 
 - [ ] **Step 1: Create the file**
@@ -93,6 +94,7 @@ git commit -m "feat: add dark theme CSS variables"
 ## Task 2: Wire theme into app entry point and `App.jsx`
 
 **Files:**
+
 - Modify: `src/index.jsx`
 - Modify: `src/App.jsx`
 
@@ -105,6 +107,7 @@ import './theme.css'
 ```
 
 Full file after change:
+
 ```jsx
 import React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -117,10 +120,13 @@ createRoot(document.getElementById('root')).render(<App />)
 - [ ] **Step 2: Update root layout background in `App.jsx`**
 
 Change the outer `<div>` style from:
+
 ```jsx
 <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', fontFamily: 'system-ui' }}>
 ```
+
 to:
+
 ```jsx
 <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', fontFamily: 'system-ui', background: 'var(--bg)', color: 'var(--text-primary)' }}>
 ```
@@ -128,10 +134,13 @@ to:
 - [ ] **Step 3: Update rate-limit banner colors**
 
 Change:
+
 ```jsx
 <div style={{ background: '#fff3cd', padding: '8px 16px', fontSize: 13, borderBottom: '1px solid #ffc107' }}>
 ```
+
 to:
+
 ```jsx
 <div style={{ background: 'var(--surface)', padding: '8px 16px', fontSize: 13, borderBottom: '1px solid var(--border)', color: 'var(--text-secondary)' }}>
 ```
@@ -158,11 +167,13 @@ git commit -m "feat: wire dark theme — root bg and rate-limit banner"
 ## Task 3: Restyle `Sidebar.jsx`
 
 **Files:**
+
 - Modify: `src/components/Sidebar.jsx`
 
 - [ ] **Step 1: Replace the outer container style**
 
 Change:
+
 ```jsx
 <div style={{
   width: 220,
@@ -172,7 +183,9 @@ Change:
   background: '#f5f5f5',
 }}>
 ```
+
 to:
+
 ```jsx
 <div style={{
   width: 220,
@@ -186,10 +199,13 @@ to:
 - [ ] **Step 2: Replace the header (New button wrapper) style**
 
 Change:
+
 ```jsx
 <div style={{ padding: '12px 8px', borderBottom: '1px solid #ddd' }}>
 ```
+
 to:
+
 ```jsx
 <div style={{ padding: '12px 8px', borderBottom: '1px solid var(--border)' }}>
 ```
@@ -197,10 +213,13 @@ to:
 - [ ] **Step 3: Replace the New button style**
 
 Change:
+
 ```jsx
 style={{ width: '100%', padding: '6px 0', cursor: 'pointer' }}
 ```
+
 to:
+
 ```jsx
 style={{
   width: '100%',
@@ -217,6 +236,7 @@ style={{
 - [ ] **Step 4: Replace conversation item container style**
 
 Change:
+
 ```jsx
 style={{
   display: 'flex',
@@ -227,7 +247,9 @@ style={{
   borderBottom: '1px solid #eee',
 }}
 ```
+
 to:
+
 ```jsx
 style={{
   display: 'flex',
@@ -245,6 +267,7 @@ style={{
 - [ ] **Step 5: Replace conversation name span style**
 
 Change:
+
 ```jsx
 style={{
   flex: 1,
@@ -254,7 +277,9 @@ style={{
   whiteSpace: 'nowrap',
 }}
 ```
+
 to:
+
 ```jsx
 style={{
   flex: 1,
@@ -269,10 +294,13 @@ style={{
 - [ ] **Step 6: Replace empty state style**
 
 Change:
+
 ```jsx
 <div style={{ padding: 12, fontSize: 12, color: '#999' }}>
 ```
+
 to:
+
 ```jsx
 <div style={{ padding: 12, fontSize: 13, color: 'var(--text-muted)' }}>
 ```
@@ -293,6 +321,7 @@ git commit -m "feat: restyle Sidebar with dark theme"
 ## Task 4: Restyle `TopBar.jsx`
 
 **Files:**
+
 - Modify: `src/components/TopBar.jsx`
 
 > **Note:** As of the last refactor, `TopBar.jsx` contains only a title span — rename/delete controls were moved to `Sidebar.jsx`. The replacement below is the complete return block.
@@ -335,11 +364,13 @@ git commit -m "feat: restyle TopBar with dark theme"
 ## Task 5: Restyle `ChatArea.jsx`
 
 **Files:**
+
 - Modify: `src/components/ChatArea.jsx`
 
 - [ ] **Step 1: Replace outer scroll container style**
 
 Change:
+
 ```jsx
 <div style={{
   flex: 1,
@@ -350,7 +381,9 @@ Change:
   gap: 12,
 }}>
 ```
+
 to:
+
 ```jsx
 <div style={{
   flex: 1,
@@ -366,6 +399,7 @@ to:
 - [ ] **Step 2: Replace message bubble styles**
 
 Change:
+
 ```jsx
 style={{
   alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
@@ -378,7 +412,9 @@ style={{
   cursor: msg.role === 'user' ? 'pointer' : 'default',
 }}
 ```
+
 to:
+
 ```jsx
 style={{
   alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
@@ -396,6 +432,7 @@ style={{
 - [ ] **Step 3: Replace streaming bubble style**
 
 Change:
+
 ```jsx
 <div style={{
   alignSelf: 'flex-start',
@@ -407,7 +444,9 @@ Change:
   opacity: 0.85,
 }}>
 ```
+
 to:
+
 ```jsx
 <div style={{
   alignSelf: 'flex-start',
@@ -425,10 +464,13 @@ to:
 - [ ] **Step 4: Replace "Thinking…" style**
 
 Change:
+
 ```jsx
 <div style={{ alignSelf: 'flex-start', color: '#999', fontSize: 13 }}>
 ```
+
 to:
+
 ```jsx
 <div style={{ alignSelf: 'flex-start', color: 'var(--text-muted)', fontSize: 14 }}>
 ```
@@ -436,6 +478,7 @@ to:
 - [ ] **Step 5: Replace empty conversation state style**
 
 Change:
+
 ```jsx
 <div style={{
   flex: 1,
@@ -446,7 +489,9 @@ Change:
   fontSize: 14,
 }}>
 ```
+
 to:
+
 ```jsx
 <div style={{
   flex: 1,
@@ -462,6 +507,7 @@ to:
 - [ ] **Step 6: Replace inspect modal styles**
 
 Replace the modal backdrop div style:
+
 ```jsx
 style={{
   position: 'fixed',
@@ -470,7 +516,9 @@ style={{
   ...
 }}
 ```
+
 to:
+
 ```jsx
 style={{
   position: 'fixed',
@@ -481,6 +529,7 @@ style={{
 ```
 
 Replace the modal panel div style:
+
 ```jsx
 style={{
   background: '#fff',
@@ -489,7 +538,9 @@ style={{
   ...
 }}
 ```
+
 to:
+
 ```jsx
 style={{
   background: 'var(--surface)',
@@ -501,24 +552,31 @@ style={{
 ```
 
 Replace the modal header token count color:
+
 ```jsx
 <span style={{ fontSize: 12, color: '#666' }}>
 ```
+
 to:
+
 ```jsx
 <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
 ```
 
 Replace the `<strong>` title:
+
 ```jsx
 <strong style={{ fontSize: 14 }}>Sent context</strong>
 ```
+
 to:
+
 ```jsx
 <strong style={{ fontSize: 14, color: 'var(--text-primary)' }}>Sent context</strong>
 ```
 
 Replace the context body area:
+
 ```jsx
 style={{
   flex: 1,
@@ -530,7 +588,9 @@ style={{
   borderRadius: 4,
 }}
 ```
+
 to:
+
 ```jsx
 style={{
   flex: 1,
@@ -545,29 +605,39 @@ style={{
 ```
 
 Replace `(no prior context)` span:
+
 ```jsx
 <span style={{ color: '#999' }}>(no prior context)</span>
 ```
+
 to:
+
 ```jsx
 <span style={{ color: 'var(--text-muted)' }}>(no prior context)</span>
 ```
 
 Replace section label divs (PREVIOUS SESSION SUMMARY, RUN N):
+
 ```jsx
 style={{ fontWeight: 600, fontSize: 11, color: '#666', marginBottom: 4 }}
 ```
+
 to:
+
 ```jsx
 style={{ fontWeight: 600, fontSize: 11, color: 'var(--text-secondary)', marginBottom: 4 }}
 ```
+
 (Apply to both label divs.)
 
 Replace the `<hr>` divider:
+
 ```jsx
 <hr style={{ border: 'none', borderTop: '1px solid #ddd', margin: '10px 0' }} />
 ```
+
 to:
+
 ```jsx
 <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '10px 0' }} />
 ```
@@ -588,6 +658,7 @@ git commit -m "feat: restyle ChatArea with dark theme"
 ## Task 6: Restyle `InputBar.jsx`
 
 **Files:**
+
 - Modify: `src/components/InputBar.jsx`
 
 - [ ] **Step 1: Replace the outer container and restructure to pill layout**
@@ -676,6 +747,7 @@ git commit -m "feat: restyle InputBar with dark theme pill layout"
 ## Task 7: Add `.superpowers/` to `.gitignore`
 
 **Files:**
+
 - Modify: `.gitignore` (create if it doesn't exist)
 
 - [ ] **Step 1: Check if `.gitignore` exists**
@@ -687,7 +759,8 @@ cat .gitignore
 - [ ] **Step 2: Add entry**
 
 Add this line if not already present:
-```
+
+```text
 .superpowers/
 ```
 

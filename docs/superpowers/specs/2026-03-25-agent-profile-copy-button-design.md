@@ -105,6 +105,7 @@ rendered in `App.jsx` (not Sidebar) since it overlays the full window. `App.jsx`
 6. **Footer** — Cancel (ghost button) + Save (accent filled button), separated by border-top
 
 **Behavior:**
+
 - Cancel dismisses without saving
 - Save validates name is non-empty, writes to agents.json, updates sidebar card, dismisses modal
 - Escape key dismisses (same as inspector modal)
@@ -113,7 +114,8 @@ rendered in `App.jsx` (not Sidebar) since it overlays the full window. `App.jsx`
 ### System Prompt Integration
 
 **Current structure:**
-```
+
+```text
 <INJECTION_GUARD>
 
 Previous context: <summary>
@@ -123,7 +125,8 @@ Conversation so far:
 ```
 
 **New structure with agent instruction:**
-```
+
+```text
 <INJECTION_GUARD>
 
 <agent-instruction>
@@ -146,18 +149,22 @@ Conversation so far:
 ### IPC & Storage
 
 **New IPC channels:**
+
 - `agents:load` — returns agents.json contents (creates default if missing)
 - `agents:save` — writes updated agents data to agents.json
 
 **New storage functions (electron/storage.js):**
+
 - `loadAgents()` — reads agents.json, returns parsed data; creates default if file missing
 - `saveAgents(data)` — writes agents.json
 
 **New preload methods (electron/preload.js):**
+
 - `window.api.loadAgents()` → invokes `agents:load`
 - `window.api.saveAgents(data)` → invokes `agents:save`
 
 **Changes to sendMessage flow:**
+
 - Renderer passes the active agent (name, instruction, model) to `window.api.sendMessage()` alongside existing params — consistent with how `summary` and `history` are already passed from renderer to main process
 - Main process passes `--model <value>` to CLI subprocess spawn args in `electron/claude.js`
 - `buildFullSystemPrompt()` accepts optional agent name and instruction parameters

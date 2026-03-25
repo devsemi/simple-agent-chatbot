@@ -14,7 +14,7 @@ Introduce a single `src/theme.css` file that declares all CSS variables. Import 
 ## Color Palette
 
 | Variable | Value | Usage |
-|---|---|---|
+| --- | --- | --- |
 | `--bg` | `#131314` | Main background (chat area, topbar, input area) |
 | `--surface` | `#1e1f20` | Sidebar, assistant bubble, input field |
 | `--surface-hover` | `#2a2a2a` | Hover states, code block backgrounds |
@@ -31,7 +31,7 @@ Introduce a single `src/theme.css` file that declares all CSS variables. Import 
 Base font: `system-ui` (maps to SF Pro on macOS — no change needed).
 
 | Element | Size | Weight |
-|---|---|---|
+| --- | --- | --- |
 | Messages (user & assistant) | 16px | 400 |
 | Sidebar items, buttons | 15px | 400 |
 | TopBar title | 16px | 500 |
@@ -63,7 +63,7 @@ Inactive items: `color: var(--text-secondary)`, hover `background: var(--surface
 ## Files Changed
 
 | File | Change |
-|---|---|
+| --- | --- |
 | `src/theme.css` | **New.** All CSS variable declarations |
 | `src/index.jsx` | Add `import './theme.css'` |
 | `src/App.jsx` | Rate-limit banner: `background: var(--surface)`, `border-color: var(--border)`, `color: var(--text-secondary)`; root `background: var(--bg)` |

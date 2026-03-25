@@ -1207,6 +1207,7 @@ export default function InputBar({ disabled, onSend }) {
 - [ ] **Step 2: Verify InputBar renders and keyboard works**
 
 Reload app. Expected:
+
 - Input bar at bottom
 - Enter sends (clears textarea)
 - Shift+Enter inserts newline

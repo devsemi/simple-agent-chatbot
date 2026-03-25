@@ -41,6 +41,7 @@ function MarkdownContent({ children }) {
 ```
 
 Replace all 3 bare `<Markdown>` calls in `ChatArea.jsx` with `<MarkdownContent>`:
+
 - Inside the `messages.map()` assistant branch (where `msg.role !== 'user'`)
 - Inside the streaming bubble `<div>` (rendered outside the map when `streaming && streamingText`)
 - Inside the inspector modal's `run.assistant` block (where assistant content is rendered per-run)
@@ -48,6 +49,7 @@ Replace all 3 bare `<Markdown>` calls in `ChatArea.jsx` with `<MarkdownContent>`
 The third replacement (inspector modal) also ties sections 1 and 3 together: the modal renders prior assistant messages as markdown, and those now benefit from GFM support too.
 
 **CSS:** Scope all markdown-specific styles to `.markdown-body` in `theme.css` to prevent bleed into non-markdown UI elements. Styles to add:
+
 - Prose spacing: `p`, `ul`, `ol`, `li`, `h1`–`h6`, `blockquote`
 - Table styles: `table`, `th`, `td` with borders and padding
 - Remove default top margin on first child (`> *:first-child { margin-top: 0 }`)
@@ -135,7 +137,7 @@ In `ChatArea.jsx`, inside the assistant message bubble (inside `messages.map()`)
 ## Files Changed
 
 | File | Change |
-|------|--------|
+| --- | --- |
 | `package.json` | Add `remark-gfm` v4.x dependency |
 | `electron/ipc.js` | Record `startTime` immediately before `sendMessage(...)`; compute `duration_ms` on resolve; include in `appendMessage` call |
 | `src/components/ChatArea.jsx` | Add `MarkdownContent` component; replace 3× `<Markdown>` with `<MarkdownContent>`; move inspector click to persisted assistant bubbles with `i === 0` guard; user bubbles become inert; streaming bubble keeps no click handler; update modal title; add timing label to assistant bubbles |

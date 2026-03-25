@@ -1,5 +1,7 @@
 const { execFileSync, spawn } = require('child_process')
+const os = require('os')
 
+const HOME = os.homedir()
 let _claudePath = null
 
 function resolveCLI() {
@@ -76,7 +78,7 @@ function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onTool
     const prompt = systemPrompt || buildFullSystemPrompt(summary, history)
     args.push('--system-prompt', prompt)
 
-    const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'], cwd: require('os').homedir() })
+    const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'], cwd: HOME })
 
     proc.stdin.write(userMessage)
     proc.stdin.end()
@@ -157,7 +159,7 @@ function generateSummary(conversationId, messages, onSuccess) {
     `focusing on the key topics and conclusions. Be concise.\n\n${formatted}`
 
   const args = ['-p', '--output-format', 'json', '--tools', '', '--disable-slash-commands', '--setting-sources', 'project,local']
-  const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'] })
+  const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'], cwd: HOME })
 
   const timeout = setTimeout(() => {
     proc.kill()

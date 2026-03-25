@@ -13,6 +13,7 @@
 ## File Map
 
 **Create:**
+
 - `src/components/TopBar.module.css`
 - `src/components/InputBar.module.css`
 - `src/components/Sidebar.module.css`
@@ -20,6 +21,7 @@
 - `src/App.module.css`
 
 **Modify:**
+
 - `src/components/TopBar.jsx`
 - `src/components/InputBar.jsx` — also remove `className="chat-input"` from `<textarea>`
 - `src/components/Sidebar.jsx` — remove `hoveredId` state, `onMouseEnter`, `onMouseLeave`
@@ -38,6 +40,7 @@ This is a pure CSS/structure refactor with no testable logic changes (except `Si
 ## Task 1: Migrate TopBar
 
 **Files:**
+
 - Create: `src/components/TopBar.module.css`
 - Modify: `src/components/TopBar.jsx`
 
@@ -106,6 +109,7 @@ git commit -m "refactor: migrate TopBar to CSS Modules"
 ## Task 2: Migrate InputBar + move `.chat-input` from `theme.css`
 
 **Files:**
+
 - Create: `src/components/InputBar.module.css`
 - Modify: `src/components/InputBar.jsx`
 - Modify: `src/theme.css`
@@ -287,6 +291,7 @@ git commit -m "refactor: migrate InputBar to CSS Modules, move .chat-input into 
 ## Task 3: Migrate Sidebar + remove `hoveredId` state
 
 **Files:**
+
 - Create: `src/components/Sidebar.module.css`
 - Modify: `src/components/Sidebar.jsx`
 
@@ -532,6 +537,7 @@ git commit -m "refactor: migrate Sidebar to CSS Modules, replace hoveredId with 
 ## Task 4: Migrate ChatArea
 
 **Files:**
+
 - Create: `src/components/ChatArea.module.css`
 - Modify: `src/components/ChatArea.jsx`
 
@@ -901,6 +907,7 @@ git commit -m "refactor: migrate ChatArea to CSS Modules"
 ## Task 5: Migrate App
 
 **Files:**
+
 - Create: `src/App.module.css`
 - Modify: `src/App.jsx`
 
@@ -1160,6 +1167,7 @@ Expected: no output.
 - [ ] **Step 4: Launch the app and verify visually**
 
 Start both processes:
+
 ```bash
 # Terminal 1
 npm run dev:renderer
@@ -1169,6 +1177,7 @@ npm run dev:electron
 ```
 
 Check each behavior:
+
 - TopBar shows conversation name / "No conversations" correctly
 - InputBar send button is grey when empty/disabled, accent when active; focus glows the row border
 - Sidebar: hover shows item background and rename/delete buttons; selected item has blue background + left accent; rename mode hides the action buttons

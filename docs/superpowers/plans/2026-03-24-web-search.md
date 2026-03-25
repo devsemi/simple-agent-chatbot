@@ -27,9 +27,11 @@ No new files. No changes to storage, Sidebar, TopBar, InputBar, or summary subpr
 ## Task 1: Update CLI flags and stream parser in `electron/claude.js`
 
 **Files:**
+
 - Modify: `electron/claude.js`
 
 This is the core change. Two things happen here:
+
 1. The args array gets new flags enabling WebSearch and WebFetch with auto-approval.
 2. The stream parser stops assuming `content[0]` is always text and instead iterates all blocks.
 
@@ -103,9 +105,11 @@ if (event.type === 'assistant') {
 - [ ] **Step 4: Verify the file looks correct**
 
 Run:
+
 ```bash
 node -e "require('./electron/claude.js'); console.log('OK')"
 ```
+
 Expected: `OK` with no errors.
 
 - [ ] **Step 5: Commit**
@@ -120,6 +124,7 @@ git commit -m "feat: enable WebSearch/WebFetch tools and update stream parser"
 ## Task 2: Wire `onToolStart` in `electron/ipc.js`
 
 **Files:**
+
 - Modify: `electron/ipc.js`
 
 The IPC handler calls `sendMessage` with 5 args today. Add the 6th.
@@ -171,6 +176,7 @@ git commit -m "feat: emit stream:tool-start IPC event from sendMessage"
 ## Task 3: Expose `onToolStart` in `electron/preload.js`
 
 **Files:**
+
 - Modify: `electron/preload.js`
 
 Follow the exact same pattern as `onStreamChunk`, `onStreamEnd`, `onStreamError`, and `onRateLimit` — register the listener and return a cleanup function.
@@ -215,9 +221,11 @@ git commit -m "feat: expose onToolStart on window.api"
 ## Task 4: Add `searchStatus` state to `src/App.jsx`
 
 **Files:**
+
 - Modify: `src/App.jsx`
 
 Four changes in this file:
+
 1. Add `searchStatus` state.
 2. Register `cleanup5` in `handleSend`.
 3. Clear `searchStatus` in all termination paths.
@@ -375,6 +383,7 @@ git commit -m "feat: add searchStatus state and wire onToolStart in handleSend"
 ## Task 5: Update the status indicator in `src/components/ChatArea.jsx`
 
 **Files:**
+
 - Modify: `src/components/ChatArea.jsx`
 
 One change: update the "Thinking…" block to show the right text based on `searchStatus`.
@@ -471,13 +480,15 @@ for line in sys.stdin:
 ```
 
 Expected output:
-```
+
+```text
 TOOL_USE name: WebFetch input: {'url': 'https://example.com', ...}
 ```
 
 - [ ] **Step 2: Confirm the `tool_use` block structure matches WebSearch**
 
 The key fields to verify:
+
 - `event.type === 'assistant'` ✓
 - `content[n].type === 'tool_use'` ✓
 - `content[n].name === 'WebFetch'` ✓
@@ -497,11 +508,13 @@ Run the full app and confirm the feature works end-to-end.
 - [ ] **Step 1: Start the app**
 
 Terminal 1:
+
 ```bash
 npm run dev:renderer
 ```
 
 Terminal 2:
+
 ```bash
 NODE_ENV=development npm run dev:electron
 ```
@@ -509,32 +522,37 @@ NODE_ENV=development npm run dev:electron
 - [ ] **Step 2: Test web search trigger**
 
 Open a new conversation. Send a message that requires current info:
-```
+
+```text
 What is today's top AI news?
 ```
 
 Expected:
+
 - "Searching the web…" appears in the assistant bubble area while Claude searches
 - After 5–15 seconds, the indicator disappears and Claude's response streams in with real news
 
 - [ ] **Step 3: Test no-search query**
 
 Send a message that doesn't need current info:
-```
+
+```text
 Explain what a closure is in JavaScript.
 ```
 
 Expected:
+
 - "Thinking…" appears (no "Searching the web…")
 - Claude responds with a standard explanation
 
 - [ ] **Step 4: Test fetch trigger (if WebFetch spike passed)**
 
-```
+```text
 Please fetch and summarize https://example.com
 ```
 
 Expected:
+
 - "Fetching page…" appears while Claude fetches
 - Claude responds with a summary of the page content
 

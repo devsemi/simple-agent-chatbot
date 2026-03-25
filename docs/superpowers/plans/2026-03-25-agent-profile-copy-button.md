@@ -10,9 +10,10 @@
 
 ---
 
-### Task 1: Agent Storage Layer
+## Task 1: Agent Storage Layer
 
 **Files:**
+
 - Modify: `electron/storage.js:1-145`
 
 - [ ] **Step 1: Add agent storage constants and helper**
@@ -92,6 +93,7 @@ git commit -m "feat: add agent profile storage (loadAgents, saveAgents)"
 ### Task 2: IPC Handlers & Preload Bridge
 
 **Files:**
+
 - Modify: `electron/ipc.js:1-79`
 - Modify: `electron/preload.js:1-46`
 
@@ -167,6 +169,7 @@ git commit -m "feat: add agent IPC handlers and preload bridge"
 ### Task 3: System Prompt & Model Integration
 
 **Files:**
+
 - Modify: `electron/claude.js:26-69`
 - Modify: `src/utils.js:1-11`
 
@@ -242,6 +245,7 @@ git commit -m "feat: inject agent instruction into system prompt, add --model fl
 ### Task 4: App.jsx — Agent State & Wiring
 
 **Files:**
+
 - Modify: `src/App.jsx:1-173`
 
 - [ ] **Step 1: Add agent state and load on startup**
@@ -340,6 +344,7 @@ git commit -m "feat: wire agent state, loading, saving, and modal toggle in App"
 ### Task 5: Sidebar Agent Footer
 
 **Files:**
+
 - Modify: `src/components/Sidebar.jsx:1-91`
 - Modify: `src/components/Sidebar.module.css:1-116`
 
@@ -463,6 +468,7 @@ git commit -m "feat: add agent footer card to sidebar"
 ### Task 6: Agent Editor Modal Component
 
 **Files:**
+
 - Create: `src/components/AgentEditorModal.jsx`
 - Create: `src/components/AgentEditorModal.module.css`
 
@@ -812,6 +818,7 @@ git commit -m "feat: add agent editor modal component"
 ### Task 7: Copy Button on Assistant Bubbles
 
 **Files:**
+
 - Modify: `src/components/ChatArea.jsx:89-112`
 - Modify: `src/components/ChatArea.module.css`
 
@@ -935,12 +942,14 @@ git commit -m "feat: add copy button on assistant message bubbles"
 - [ ] **Step 1: Fresh launch test**
 
 Delete `~/.claude-chatbot/agents.json` if it exists. Launch the app. Verify:
+
 - Default agent "Claude" with model "sonnet" appears in sidebar footer
 - `agents.json` is created in `~/.claude-chatbot/`
 
 - [ ] **Step 2: Agent editor test**
 
 Click the agent card. Verify:
+
 - Modal opens with default values
 - Change name to "Code Helper", model to "opus", add instruction, pick different avatar
 - Click Save — sidebar footer updates, `agents.json` updates on disk
@@ -948,6 +957,7 @@ Click the agent card. Verify:
 - [ ] **Step 3: System prompt integration test**
 
 Send a message. Click the assistant response to open inspector modal. Verify:
+
 - SYSTEM PROMPT section shows the `<agent-instruction>` block with the name and instruction
 - The model in the CLI init event matches what was selected (check main process console for `--model opus`)
 

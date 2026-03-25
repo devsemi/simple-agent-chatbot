@@ -63,7 +63,7 @@ claude -p --output-format stream-json \
   --system-prompt "<injection-guard>\n\n<agent-instruction>\n\nPrevious context: <summary>\n\nConversation so far:\n<last-20-messages>"
 ```
 
-The user message is written to **stdin**; the prompt is not passed as a CLI argument.
+The user message is written to **stdin**; the prompt is not passed as a CLI argument. Subprocesses spawn with `cwd` set to `$HOME` so the CLI does not load this project's `CLAUDE.md` into agent responses.
 
 Key flags:
 

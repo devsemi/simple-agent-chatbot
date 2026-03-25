@@ -97,7 +97,7 @@ Note: `buildContextString()` does not apply `HISTORY_CAP = 20` like `buildSystem
 
 Replace the current structured view (summary block + runs) with two sections:
 
-```
+```text
 SYSTEM PROMPT
 ┌──────────────────────────────────┐
 │ (monospace pre block, verbatim)  │
@@ -147,7 +147,7 @@ Old messages also use the `"Previous context:"` label while new messages use `"S
 ## Files touched
 
 | File | Change |
-|------|--------|
+| --- | --- |
 | `electron/claude.js` | Add `buildFullSystemPrompt()`; use it in `sendMessage()`; rename label |
 | `electron/ipc.js` | Use `buildFullSystemPrompt()`; store as `sentSystemPrompt` |
 | `src/utils.js` | Rename label; remove `extractSummary`, `groupIntoRuns` |
