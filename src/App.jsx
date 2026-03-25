@@ -5,6 +5,7 @@ import ChatArea from './components/ChatArea.jsx'
 import InputBar from './components/InputBar.jsx'
 import { buildContextString } from './utils.js'
 import styles from './App.module.css'
+import AgentEditorModal from './components/AgentEditorModal.jsx'
 
 // Must match INJECTION_GUARD in electron/claude.js — duplicated here because
 // renderer cannot require main-process modules. The optimistic value is replaced
@@ -24,6 +25,8 @@ export default function App() {
   const [searchStatus, setSearchStatus] = useState(null)
   const [claudeFound, setClaudeFound] = useState(true)
   const [rateLimitBanner, setRateLimitBanner] = useState(null)
+  const [agent, setAgent] = useState(null)
+  const [agentEditorOpen, setAgentEditorOpen] = useState(false)
 
   useEffect(() => {
     if (!window.api) {
@@ -31,6 +34,10 @@ export default function App() {
       return
     }
     window.api.checkClaude().then(({ found }) => setClaudeFound(found))
+    window.api.loadAgents().then((data) => {
+      const active = data.agents.find(a => a.id === data.activeAgentId) || data.agents[0]
+      if (active) setAgent(active)
+    })
     loadList()
   }, [])
 
@@ -81,13 +88,24 @@ export default function App() {
     setSearchStatus(null)
   }
 
+  async function handleSaveAgent(updatedAgent) {
+    const data = await window.api.loadAgents()
+    const idx = data.agents.findIndex(a => a.id === updatedAgent.id)
+    if (idx !== -1) {
+      data.agents[idx] = { ...updatedAgent, updatedAt: new Date().toISOString() }
+    }
+    await window.api.saveAgents(data)
+    setAgent(data.agents[idx])
+    setAgentEditorOpen(false)
+  }
+
   const handleSend = useCallback(async (message) => {
     if (!selected || streaming) return
     setStreaming(true)
     setStreamingText('')
 
     // Optimistically show user message immediately
-    const contextPrompt = buildContextString(selected.summary || '', selected.messages)
+    const contextPrompt = buildContextString(selected.summary || '', selected.messages, agent?.name, agent?.instruction)
     const sentSystemPrompt = INJECTION_GUARD + (contextPrompt || '')
     setSelected(prev => ({
       ...prev,
@@ -124,8 +142,8 @@ export default function App() {
       if (tool === 'WebFetch')  setSearchStatus('fetching')
     })
 
-    await window.api.sendMessage(selected.id, message, selected.summary || '', selected.messages)
-  }, [selected, streaming])
+    await window.api.sendMessage(selected.id, message, selected.summary || '', selected.messages, agent ? { name: agent.name, instruction: agent.instruction, model: agent.model } : undefined)
+  }, [selected, streaming, agent])
 
   if (!claudeFound) {
     return (
@@ -151,6 +169,8 @@ export default function App() {
           onNew={handleNew}
           onRename={handleRename}
           onDelete={handleDelete}
+          agent={agent}
+          onOpenAgentEditor={() => setAgentEditorOpen(true)}
         />
         <div className={styles.main}>
           <TopBar
@@ -168,6 +188,13 @@ export default function App() {
           />
         </div>
       </div>
+      {agentEditorOpen && agent && (
+        <AgentEditorModal
+          agent={agent}
+          onSave={handleSaveAgent}
+          onClose={() => setAgentEditorOpen(false)}
+        />
+      )}
     </div>
   )
 }
