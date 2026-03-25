@@ -36,7 +36,8 @@
       "Bash(grep '\"\"react-markdown\"\"' /Users/macminim4/Claude-Project/simple-agent-chatbot/package.json)",
       "Bash(ps eww:*)",
       "Bash(grep -r \"\\\\.toFixed\\\\|formatTime\\\\|formatDuration\" /Users/macminim4/Claude-Project/simple-agent-chatbot/src --include=*.js --include=*.jsx)",
-      "Bash(git:*)"
+      "Bash(git:*)",
+      "Bash(npx markdownlint-cli:*)"
     ]
   },
   "enabledPlugins": {
