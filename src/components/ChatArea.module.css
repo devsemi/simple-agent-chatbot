@@ -29,6 +29,7 @@
   border-radius: 18px 18px 18px 4px;
   background: var(--surface);
   color: var(--text-primary);
+  position: relative;
 }
 
 /* Must be defined so styles['assistant'] returns a valid class token */
@@ -67,6 +68,34 @@
   align-self: flex-start;
   color: var(--text-muted);
   font-size: 14px;
+}
+
+/* ── Copy button ───────────────────────────────────────────────── */
+
+.copyBtn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  opacity: 0;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px;
+  cursor: pointer;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 150ms ease, color 150ms ease;
+  z-index: 1;
+}
+
+.bubble:hover .copyBtn {
+  opacity: 1;
+}
+
+.copyBtn:hover {
+  color: var(--text-secondary);
 }
 
 /* ── Inspector modal ────────────────────────────────────────────── */

@@ -65,6 +65,14 @@ function parseSystemPrompt(raw) {
 export default function ChatArea({ conversation, streamingText, streaming, searchStatus }) {
   const bottomRef = useRef(null)
   const [inspecting, setInspecting] = useState(null) // user message object or null
+  const [copiedId, setCopiedId] = useState(null)
+
+  function handleCopy(e, msg, msgId) {
+    e.stopPropagation()
+    navigator.clipboard.writeText(msg.content)
+    setCopiedId(msgId)
+    setTimeout(() => setCopiedId(prev => prev === msgId ? null : prev), 1500)
+  }
 
   const messages = conversation?.messages ?? []
 
@@ -99,6 +107,17 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
             {msg.role === 'user'
               ? msg.content
               : <>
+                  <button
+                    className={styles.copyBtn}
+                    onClick={(e) => handleCopy(e, msg, msg.timestamp || i)}
+                    title="Copy response"
+                  >
+                    {copiedId === (msg.timestamp || i) ? (
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    ) : (
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    )}
+                  </button>
                   <MarkdownContent>{msg.content}</MarkdownContent>
                   {msg.duration_ms != null && (
                     <div className={styles.duration}>
