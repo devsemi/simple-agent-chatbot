@@ -4,6 +4,7 @@ import TopBar from './components/TopBar.jsx'
 import ChatArea from './components/ChatArea.jsx'
 import InputBar from './components/InputBar.jsx'
 import { buildContextString } from './utils.js'
+import styles from './App.module.css'
 
 export default function App() {
   const [conversations, setConversations] = useState([])
@@ -118,7 +119,7 @@ export default function App() {
 
   if (!claudeFound) {
     return (
-      <div style={{ padding: 40, fontFamily: 'system-ui', background: 'var(--bg)', color: 'var(--text-primary)' }}>
+      <div className={styles.errorScreen}>
         <h2>Claude CLI not found</h2>
         <p>Please install Claude Code CLI and ensure it is in your PATH, then restart the app.</p>
       </div>
@@ -126,13 +127,13 @@ export default function App() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', fontFamily: 'system-ui', background: 'var(--bg)', color: 'var(--text-primary)' }}>
+    <div className={styles.root}>
       {rateLimitBanner && (
-        <div style={{ background: 'var(--surface)', padding: '8px 16px', fontSize: 13, borderBottom: '1px solid var(--border)', color: 'var(--text-secondary)' }}>
+        <div className={styles.banner}>
           {rateLimitBanner}
         </div>
       )}
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+      <div className={styles.layout}>
         <Sidebar
           conversations={conversations}
           selectedId={selected?.id}
@@ -141,7 +142,7 @@ export default function App() {
           onRename={handleRename}
           onDelete={handleDelete}
         />
-        <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+        <div className={styles.main}>
           <TopBar
             conversation={selected}
           />

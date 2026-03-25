@@ -1,0 +1,36 @@
+/* src/App.module.css */
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  font-family: system-ui;
+  background: var(--bg);
+  color: var(--text-primary);
+}
+
+.banner {
+  background: var(--surface);
+  padding: 8px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.layout {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.errorScreen {
+  padding: 40px;
+  font-family: system-ui;
+  background: var(--bg);
+  color: var(--text-primary);
+}
