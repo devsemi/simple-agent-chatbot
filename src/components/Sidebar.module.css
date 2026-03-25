@@ -114,3 +114,69 @@
   font-size: 13px;
   color: var(--text-muted);
 }
+
+/* ── Agent footer ──────────────────────────────────────────────── */
+
+.agentFooter {
+  border-top: 1px solid var(--border);
+  padding: 10px 12px;
+}
+
+.agentLabel {
+  color: var(--text-muted);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+.agentCard {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--surface-hover);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.agentCard:hover {
+  background: var(--border);
+}
+
+.agentAvatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--user-bubble-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.agentInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.agentName {
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agentModel {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.agentGear {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
