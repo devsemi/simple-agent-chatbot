@@ -25,12 +25,12 @@ ipcMain.handle('conversations:delete', (_e, id) => {
   return storage.deleteConversation(id)
 })
 
-ipcMain.handle('conversations:send-message', async (event, id, userMessage, summary, history) => {
+ipcMain.handle('conversations:send-message', async (event, id, userMessage, summary, history, agent) => {
   validateId(id)
   const win = BrowserWindow.fromWebContents(event.sender)
 
   // history is passed from the renderer (selected.messages before the new user message)
-  const sentSystemPrompt = buildFullSystemPrompt(summary, history || [])
+  const sentSystemPrompt = buildFullSystemPrompt(summary, history || [], agent?.name, agent?.instruction)
   storage.appendMessage(id, {
     role: 'user',
     content: userMessage,
@@ -46,7 +46,8 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
       history,
       (chunk) => win.webContents.send('stream:chunk', chunk),
       (info)  => win.webContents.send('stream:rate-limit', info),
-      (tool)  => win.webContents.send('stream:tool-start', tool)
+      (tool)  => win.webContents.send('stream:tool-start', tool),
+      agent?.model
     )
     const duration_ms = Date.now() - startTime
 
@@ -76,4 +77,11 @@ ipcMain.handle('conversations:generate-summary', (_e, id, messages) => {
 ipcMain.handle('claude:check', () => {
   const path = resolveCLI()
   return { found: !!path, path }
+})
+
+ipcMain.handle('agents:load', () => storage.loadAgents())
+
+ipcMain.handle('agents:save', (_e, data) => {
+  storage.saveAgents(data)
+  return { ok: true }
 })

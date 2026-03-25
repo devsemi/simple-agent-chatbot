@@ -8,9 +8,13 @@ contextBridge.exposeInMainWorld('api', {
   renameConversation: (id, name) => ipcRenderer.invoke('conversations:rename', id, name),
   deleteConversation: (id) => ipcRenderer.invoke('conversations:delete', id),
 
+  // Agents
+  loadAgents: () => ipcRenderer.invoke('agents:load'),
+  saveAgents: (data) => ipcRenderer.invoke('agents:save'),
+
   // Messaging
-  sendMessage: (id, message, summary, history) =>
-    ipcRenderer.invoke('conversations:send-message', id, message, summary, history),
+  sendMessage: (id, message, summary, history, agent) =>
+    ipcRenderer.invoke('conversations:send-message', id, message, summary, history, agent),
   generateSummary: (id, messages) =>
     ipcRenderer.invoke('conversations:generate-summary', id, messages),
 
