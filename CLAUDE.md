@@ -109,7 +109,7 @@ Timestamps are UTC in storage, displayed as local time in UI.
 ## Additional UI Behaviours
 
 - **Claude CLI check** — on startup, `checkClaude()` is called; if the CLI is not found, a full-screen error message is shown instead of the app.
-- **Sent context inspector** — clicking any assistant message bubble opens a modal showing the verbatim system prompt (injection guard + summarized history + conversation transcript) and the user message (stdin) that produced that response, with an estimated token count. Falls back to legacy `sentContext` field for old messages. User bubbles are inert.
+- **Sent context inspector** — clicking any assistant message bubble opens a modal with three sections: (1) SYSTEM PROMPT — injection guard + summarized history, displayed as raw monospace text; (2) CONVERSATION SO FAR — prior turns parsed into labeled runs (Run 1, Run 2, …) for readability (display-only, not sent to the LLM); (3) USER MESSAGE — the stdin input that triggered the response. Includes an estimated token count. Falls back to legacy `sentContext` field for old messages. User bubbles are inert.
 - **Response timing label** — each assistant bubble shows wall-clock response time in the bottom-right corner (e.g. `3.2s`); stored as `duration_ms` on the message; absent on messages predating this feature.
 - **GFM markdown** — assistant responses render via `remark-gfm`; tables, strikethrough, and autolinks display correctly. CSS scoped to `.markdown-body`.
 - **Rate limit banner** — shown at the top of the app for 10 seconds when a `rate_limit_event` is received; auto-dismisses.
