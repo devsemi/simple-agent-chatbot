@@ -44,7 +44,7 @@ The app has two processes that communicate via IPC:
 | `src/components/ChatArea.module.css` | Bubble variants, streaming/inspectable states, inspector modal styles |
 | `src/components/InputBar.jsx` | Textarea, Send, IME-safe Enter handling |
 | `src/components/InputBar.module.css` | Input pill styles; placeholder rules (moved from theme.css) |
-| `src/utils.js` | `buildContextString`, `extractSummary`, `groupIntoRuns` — shared context helpers |
+| `src/utils.js` | `buildContextString` — shared context helper for optimistic UI |
 | `src/theme.css` | CSS custom properties (palette, typography, scrollbars, code blocks) — no component styles |
 
 ## Claude CLI Invocation
@@ -89,9 +89,9 @@ Timestamps are UTC in storage, displayed as local time in UI.
 
 ## Message Send Flow
 
-1. Renderer optimistically appends user message to UI state (with `sentContext` snapshot)
+1. Renderer optimistically appends user message to UI state (with `sentSystemPrompt` snapshot)
 2. Renderer calls `window.api.sendMessage(id, message, summary, history)` — passes current message history directly to avoid a redundant disk read in the main process
-3. Main process builds `sentContext`, saves user message (with `sentContext`) to disk, then spawns `claude` subprocess
+3. Main process builds `sentSystemPrompt` (full system prompt including injection guard), saves user message (with `sentSystemPrompt`) to disk, then spawns `claude` subprocess
 4. Streams `assistant` event chunks back via `stream:chunk` IPC events; `tool_use` blocks emit `stream:tool-start` with the tool name
 5. On `rate_limit_event`: emits `stream:rate-limit`; renderer shows a timed banner
 6. On `result` event: saves authoritative assistant response to disk, emits `stream:end`
@@ -109,7 +109,7 @@ Timestamps are UTC in storage, displayed as local time in UI.
 ## Additional UI Behaviours
 
 - **Claude CLI check** — on startup, `checkClaude()` is called; if the CLI is not found, a full-screen error message is shown instead of the app.
-- **Sent context inspector** — clicking any assistant message bubble opens a modal showing the exact system prompt context sent to produce that response (previous session summary + prior conversation runs), with an estimated token count. User bubbles are inert.
+- **Sent context inspector** — clicking any assistant message bubble opens a modal showing the verbatim system prompt (injection guard + summarized history + conversation transcript) and the user message (stdin) that produced that response, with an estimated token count. Falls back to legacy `sentContext` field for old messages. User bubbles are inert.
 - **Response timing label** — each assistant bubble shows wall-clock response time in the bottom-right corner (e.g. `3.2s`); stored as `duration_ms` on the message; absent on messages predating this feature.
 - **GFM markdown** — assistant responses render via `remark-gfm`; tables, strikethrough, and autolinks display correctly. CSS scoped to `.markdown-body`.
 - **Rate limit banner** — shown at the top of the app for 10 seconds when a `rate_limit_event` is received; auto-dismisses.
