@@ -10,8 +10,8 @@ Requires two terminals running simultaneously:
 # Terminal 1 — Vite dev server (renderer)
 npm run dev:renderer
 
-# Terminal 2 — Electron app
-NODE_ENV=development npm run dev:electron
+# Terminal 2 — Electron app (NODE_ENV=development is baked into the script)
+npm run dev:electron
 
 # Production build
 npm run build
@@ -104,6 +104,8 @@ Timestamps are UTC in storage, displayed as local time in UI.
 ## Additional UI Behaviours
 
 - **Claude CLI check** — on startup, `checkClaude()` is called; if the CLI is not found, a full-screen error message is shown instead of the app.
-- **Sent context inspector** — clicking any user message bubble opens a modal showing the exact context sent to Claude for that turn (previous session summary + prior conversation runs), with an estimated token count.
+- **Sent context inspector** — clicking any assistant message bubble opens a modal showing the exact system prompt context sent to produce that response (previous session summary + prior conversation runs), with an estimated token count. User bubbles are inert.
+- **Response timing label** — each assistant bubble shows wall-clock response time in the bottom-right corner (e.g. `3.2s`); stored as `duration_ms` on the message; absent on messages predating this feature.
+- **GFM markdown** — assistant responses render via `remark-gfm`; tables, strikethrough, and autolinks display correctly. CSS scoped to `.markdown-body`.
 - **Rate limit banner** — shown at the top of the app for 10 seconds when a `rate_limit_event` is received; auto-dismisses.
 - **Web search indicators** — "Searching the web…" or "Fetching page…" shown in the streaming area when Claude uses `WebSearch` or `WebFetch` tools; replaced by streamed text when Claude begins writing.

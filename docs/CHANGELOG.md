@@ -36,6 +36,7 @@ All notable changes to this project are documented here.
 - Double-invocation of `onRename` when Enter keypress triggers both `onKeyDown` and the subsequent unmount-triggered `onBlur`; guarded with a ref flag
 - Sent context inspector showed "(no prior context)" for pre-existing messages and during streaming; fixed by reconstructing context from message history and attaching `sentContext` to optimistic messages
 - White scrollbar track and thumb visible against dark background; replaced with dark webkit scrollbar styles
+- Dev CSP now allows Vite HMR WebSocket (`ws://localhost:*`) and inline scripts (`unsafe-inline`) in `development` mode; production CSP remains strict.
 
 ---
 
