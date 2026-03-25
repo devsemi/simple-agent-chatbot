@@ -47,7 +47,8 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
       (chunk) => win.webContents.send('stream:chunk', chunk),
       (info)  => win.webContents.send('stream:rate-limit', info),
       (tool)  => win.webContents.send('stream:tool-start', tool),
-      agent?.model
+      agent?.model,
+      sentSystemPrompt
     )
     const duration_ms = Date.now() - startTime
 

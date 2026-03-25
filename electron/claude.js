@@ -55,9 +55,11 @@ function buildFullSystemPrompt(summary, history, agentName, agentInstruction) {
  * @param {Array} history - previous messages [{role, content}] in current session
  * @param {function} onChunk - called with each streamed text string
  * @param {function} [onRateLimit] - called with rate_limit_info when rate limited
+ * @param {string} [model] - model alias (haiku/sonnet/opus), defaults to sonnet
+ * @param {string} [systemPrompt] - pre-built system prompt; if omitted, built from summary+history
  * @returns {Promise<string>} - the authoritative final result text
  */
-function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onToolStart, model) {
+function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onToolStart, model, systemPrompt) {
   return new Promise((resolve, reject) => {
     const cli = resolveCLI()
     if (!cli) return reject(new Error('claude CLI not found'))
@@ -71,8 +73,8 @@ function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onTool
       '--setting-sources', 'project,local',
     ]
 
-    const systemPrompt = buildFullSystemPrompt(summary, history)
-    args.push('--system-prompt', systemPrompt)
+    const prompt = systemPrompt || buildFullSystemPrompt(summary, history)
+    args.push('--system-prompt', prompt)
 
     const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'] })
 
