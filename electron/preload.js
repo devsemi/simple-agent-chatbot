@@ -10,7 +10,7 @@ contextBridge.exposeInMainWorld('api', {
 
   // Agents
   loadAgents: () => ipcRenderer.invoke('agents:load'),
-  saveAgents: (data) => ipcRenderer.invoke('agents:save'),
+  saveAgents: (data) => ipcRenderer.invoke('agents:save', data),
 
   // Messaging
   sendMessage: (id, message, summary, history, agent) =>

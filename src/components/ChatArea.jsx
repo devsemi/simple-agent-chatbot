@@ -76,14 +76,6 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
 
   const messages = conversation?.messages ?? []
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [conversation?.messages, streamingText])
-
-  if (!conversation) {
-    return <div className={styles.empty}>No conversations yet. Click + to start one.</div>
-  }
-
   // Derive inspector values from the inspected user message
   const rawPrompt = inspecting
     ? (inspecting.sentSystemPrompt || inspecting.sentContext || '')
@@ -93,6 +85,14 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
     ? estimateTokens(rawPrompt + '\n' + userMessage)
     : 0
   const { preamble, runs } = useMemo(() => parseSystemPrompt(rawPrompt), [rawPrompt])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [conversation?.messages, streamingText])
+
+  if (!conversation) {
+    return <div className={styles.empty}>No conversations yet. Click + to start one.</div>
+  }
 
   return (
     <div className={styles.root}>

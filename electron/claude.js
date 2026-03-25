@@ -76,7 +76,7 @@ function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onTool
     const prompt = systemPrompt || buildFullSystemPrompt(summary, history)
     args.push('--system-prompt', prompt)
 
-    const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'] })
+    const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'], cwd: require('os').homedir() })
 
     proc.stdin.write(userMessage)
     proc.stdin.end()
