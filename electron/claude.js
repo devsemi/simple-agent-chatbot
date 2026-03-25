@@ -36,9 +36,14 @@ function buildSystemPrompt(summary, history) {
   return parts.join('\n\n')
 }
 
-function buildFullSystemPrompt(summary, history) {
+function buildFullSystemPrompt(summary, history, agentName, agentInstruction) {
+  let prompt = INJECTION_GUARD
+  if (agentInstruction) {
+    prompt += `<agent-instruction>\nYou are ${agentName}.\n${agentInstruction}\n</agent-instruction>\n\n`
+  }
   const contextPrompt = buildSystemPrompt(summary, history)
-  return INJECTION_GUARD + (contextPrompt || '')
+  if (contextPrompt) prompt += contextPrompt
+  return prompt
 }
 
 /**
@@ -52,13 +57,14 @@ function buildFullSystemPrompt(summary, history) {
  * @param {function} [onRateLimit] - called with rate_limit_info when rate limited
  * @returns {Promise<string>} - the authoritative final result text
  */
-function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onToolStart) {
+function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onToolStart, model) {
   return new Promise((resolve, reject) => {
     const cli = resolveCLI()
     if (!cli) return reject(new Error('claude CLI not found'))
 
     const args = [
       '-p', '--output-format', 'stream-json',
+      '--model', model || 'sonnet',
       '--tools', 'WebSearch,WebFetch',
       '--permission-mode', 'bypassPermissions',
       '--disable-slash-commands',
