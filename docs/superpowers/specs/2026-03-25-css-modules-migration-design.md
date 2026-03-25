@@ -59,7 +59,7 @@ src/
 
 **Classes:** `.root`, `.title`, `.empty`
 
-No dynamic states. Straightforward 1:1 conversion.
+`.title` and `.empty` are sibling alternatives — both are `<span>` children of `.root`, rendered mutually exclusively. They are not a base+modifier pair. No dynamic states. Straightforward 1:1 conversion.
 
 ---
 
@@ -67,10 +67,11 @@ No dynamic states. Straightforward 1:1 conversion.
 
 **Classes:** `.root`, `.row`, `.textarea`, `.sendBtn`, `.sendBtn.active`
 
-- `.chat-input` placeholder rules move from `theme.css` into `InputBar.module.css`
+- `.chat-input` placeholder rules move from `theme.css` into `InputBar.module.css`. The `className="chat-input"` attribute on the `<textarea>` JSX is replaced with `className={styles.textarea}`.
 - Send button: `.sendBtn` base + `.active` modifier (changes background/color/cursor)
+- The existing `transition: 'background 0.15s'` on the send button is preserved in `.sendBtn` — it is a pre-existing transition, not a new one, so it does not conflict with the no-new-transitions non-goal.
 - **New:** `:hover` on `.sendBtn.active` — slightly lighter accent
-- **New:** `:focus-visible` on `.textarea` — remove default outline; add subtle glow on `.row` wrapper instead
+- **New:** Focus glow on `.row` wrapper: use `.row:focus-within` (not `:focus-visible` — `.row` is a `<div>` and never receives focus directly; `:focus-within` fires when any descendant is focused). Remove the browser default outline on `.textarea` with `outline: none`.
 
 ---
 
@@ -81,7 +82,8 @@ No dynamic states. Straightforward 1:1 conversion.
 Key changes:
 - **Remove `hoveredId` state**, `setHoveredId`, `onMouseEnter`, `onMouseLeave` entirely
 - Item hover background: `.item:hover` in CSS
-- `.actions` hidden by default, shown via `.item:hover .actions`
+- `.actions` hidden by default (`display: none`), shown via `.item:hover .actions { display: flex }`
+- The existing `editingId` guard (`hoveredId === conv.id && editingId !== conv.id`) is partially replaced by CSS but the edit-mode suppression must be handled explicitly: add `className={editingId === conv.id ? styles.item + ' ' + styles.editing : styles.item}` (or equivalent filter composition) to the item div, and add `.item.editing .actions { display: none }` in the CSS. This ensures rename-action buttons do not appear while the rename input is active.
 - Selected state: `.item.selected` for background + left border; `.nameSpan.selected` for color
 - **New:** `:hover` on `.newBtn`
 - **New:** `:hover` on `.actionBtn`
@@ -105,12 +107,17 @@ Key changes:
 | `.streaming` | In-flight streaming bubble (reduced opacity) |
 | `.overlay` | Inspector modal backdrop |
 | `.modal` | Inspector modal panel |
-| `.modalHeader` | Token count row |
+| `.modalHeader` | Flex row containing title + token count |
+| `.modalTitle` | "Context sent for this response" `<strong>` |
+| `.modalTokens` | "~N tokens" `<span>` |
 | `.modalBody` | Scrollable context content |
 | `.modalClose` | Close button |
 | `.run` | Each conversation run block |
 | `.runLabel` | "RUN N" / "PREVIOUS SESSION SUMMARY" label |
 | `.runDivider` | `<hr>` separator between runs |
+| `.runRole` | "User:" / "Assistant:" label `<span>` (font-weight 500) |
+| `.runContent` | Pre-wrapped content `<span>` (white-space: pre-wrap, word-break: break-word) |
+| `.summaryContent` | Pre-wrapped summary body `<div>` (same pre-wrap treatment as `.runContent`) |
 | `.noContext` | "(no prior context)" muted span |
 
 Bubble composition:
@@ -148,7 +155,7 @@ These are additions that inline styles could not provide:
 | `Sidebar` | `:hover` on New button |
 | `Sidebar` | `:hover` on action buttons (✎ ✕) |
 | `InputBar` | `:hover` on active send button |
-| `InputBar` | `:focus-visible` glow on input row wrapper |
+| `InputBar` | `:focus-within` glow on `.row` wrapper (fires when textarea is focused) |
 | `ChatArea` | `:hover` opacity on inspectable bubble |
 | `ChatArea` | `:hover` tint on inspector close button |
 
@@ -174,3 +181,5 @@ Each step: inline styles and CSS Modules coexist across files during transition.
 - All `var(--*)` tokens preserved — no hardcoded hex values in module files
 - Visual output identical to pre-migration
 - All existing behaviors preserved (inspect modal, rename/delete on hover, disabled send button, streaming, rate limit banner)
+- Rename/delete action buttons are hidden while the rename input is active (`.item.editing .actions { display: none }`)
+- `className="chat-input"` removed from `InputBar.jsx` `<textarea>`; replaced with `className={styles.textarea}`

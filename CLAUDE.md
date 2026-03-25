@@ -35,12 +35,17 @@ The app has two processes that communicate via IPC:
 | `electron/storage.js` | Read/write conversation JSON files and index |
 | `electron/claude.js` | CLI path resolution, message subprocess, summary subprocess |
 | `src/App.jsx` | Root state: conversation list, selected, streaming, searchStatus, rate-limit banner, claude-found check |
-| `src/components/Sidebar.jsx` | Conversation list, New button, hover actions for rename/delete |
+| `src/App.module.css` | Layout shell styles (root, layout, main, banner, errorScreen) |
+| `src/components/Sidebar.jsx` | Conversation list, New button, CSS-only hover actions for rename/delete (no hoveredId state) |
+| `src/components/Sidebar.module.css` | Sidebar styles; hover/focus enhancements via `:hover`; editing guard via `.item.editing:hover .actions` |
 | `src/components/TopBar.jsx` | Read-only conversation name display |
+| `src/components/TopBar.module.css` | TopBar styles |
 | `src/components/ChatArea.jsx` | Message history + streaming display (react-markdown), sent-context inspector modal |
+| `src/components/ChatArea.module.css` | Bubble variants, streaming/inspectable states, inspector modal styles |
 | `src/components/InputBar.jsx` | Textarea, Send, IME-safe Enter handling |
+| `src/components/InputBar.module.css` | Input pill styles; placeholder rules (moved from theme.css) |
 | `src/utils.js` | `buildContextString`, `extractSummary`, `groupIntoRuns` — shared context helpers |
-| `src/theme.css` | CSS custom properties (palette, typography, scrollbars, code blocks) |
+| `src/theme.css` | CSS custom properties (palette, typography, scrollbars, code blocks) — no component styles |
 
 ## Claude CLI Invocation
 

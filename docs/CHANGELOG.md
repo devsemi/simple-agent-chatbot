@@ -8,6 +8,8 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **CSS Modules** — all inline `style={{}}` objects replaced with scoped `.module.css` siblings for each component (`TopBar`, `InputBar`, `Sidebar`, `ChatArea`, `App`). Hover and focus enhancements added where inline styles previously couldn't reach: `:focus-within` glow on InputBar row, `:hover` on sidebar items / New button / action buttons / active send button / inspector close button, opacity fade on inspectable bubbles.
+- **Sidebar hover refactor** — `hoveredId` JS state removed entirely; rename/delete action buttons are now shown/hidden via CSS (`.item:hover .actions { display: flex }`). Editing guard uses `.item.editing:hover .actions { display: none }` with higher specificity to suppress actions while the rename input is active.
 - **Web search** — Claude can autonomously search the web (`WebSearch`) and fetch pages (`WebFetch`). UI shows "Searching the web…" or "Fetching page…" in the streaming area while tools are active, then transitions to the response text.
 - **Security hardening** — CSP via `session.defaultSession.webRequest.onHeadersReceived` registered once at app startup (not per-window) and meta tag (prod fallback); UUID validation on all IPC `id` params; `resolveCLI` no longer uses `shell: true`; stream listeners use `removeListener` with saved references.
 - **Prompt injection guard** — system prompt instructs Claude to ignore commands embedded in fetched web content that attempt to access or transmit conversation history.
@@ -20,6 +22,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- `src/theme.css` now contains only global CSS custom properties and global selectors (markdown, scrollbars, code blocks). The `.chat-input` placeholder rules moved into `InputBar.module.css`.
 - `sendMessage` IPC call now includes `history` as a 4th argument — main process no longer reads conversation from disk to obtain history, eliminating a redundant `loadConversation` per turn.
 - History sent to Claude capped at last 20 messages (`HISTORY_CAP`); older turns are covered by the session summary.
 - Summary subprocess only fires on conversation switch when new messages exist since the last summary (tracked via `lastSummarized` ref).
