@@ -54,7 +54,7 @@
 }
 
 /* New: hide actions when rename input is active */
-.item.editing .actions {
+.item.editing:hover .actions {
   display: none;
 }
 
