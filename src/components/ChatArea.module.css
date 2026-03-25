@@ -167,3 +167,39 @@
   border-top: 1px solid var(--border);
   margin: 14px 0;
 }
+
+.run {
+  margin-top: 8px;
+}
+
+.runHeader {
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.runBody {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.runRole {
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+}
+
+.runRole:first-child {
+  margin-top: 0;
+}
+
+.runContent {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
