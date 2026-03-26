@@ -1,13 +1,147 @@
-import React from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import styles from './TopBar.module.css'
+import AVATARS from '../avatars.jsx'
 
-export default function TopBar({ conversation }) {
+export default function TopBar({ conversation, agents, onRename, onDelete, onAddAgent }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
+  const [renaming, setRenaming] = useState(false)
+  const [renameValue, setRenameValue] = useState('')
+  const menuRef = useRef(null)
+  const addRef = useRef(null)
+  const renameRef = useRef(null)
+
+  // Close dropdowns on outside click
+  useEffect(() => {
+    function handleClick(e) {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false)
+      if (addRef.current && !addRef.current.contains(e.target)) setAddOpen(false)
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [])
+
+  useEffect(() => {
+    if (renaming && renameRef.current) renameRef.current.focus()
+  }, [renaming])
+
+  // Close menu/rename on conversation change
+  useEffect(() => {
+    setMenuOpen(false)
+    setAddOpen(false)
+    setRenaming(false)
+  }, [conversation?.id])
+
+  if (!conversation) {
+    return (
+      <div className={styles.root}>
+        <span className={styles.empty}>No conversations</span>
+      </div>
+    )
+  }
+
+  const activeIds = conversation.activeAgentIds || []
+  const allAgents = agents || []
+  const liveAgents = allAgents.filter(a => !a.deletedAt)
+
+  // Agents not yet in this conversation (for the [+] dropdown)
+  const availableAgents = liveAgents.filter(a => !activeIds.includes(a.id))
+
+  function handleRenameSubmit() {
+    const trimmed = renameValue.trim()
+    if (trimmed) onRename(conversation.id, trimmed)
+    setRenaming(false)
+  }
+
+  function handleRenameKeyDown(e) {
+    if (e.key === 'Enter') handleRenameSubmit()
+    if (e.key === 'Escape') setRenaming(false)
+  }
+
+  function startRename() {
+    setMenuOpen(false)
+    setRenameValue(conversation.name)
+    setRenaming(true)
+  }
+
+  function handleDeleteConv() {
+    setMenuOpen(false)
+    if (window.confirm(`Delete "${conversation.name}"? This cannot be undone.`)) {
+      onDelete(conversation.id)
+    }
+  }
+
   return (
     <div className={styles.root}>
-      {!conversation
-        ? <span className={styles.empty}>No conversations</span>
-        : <span className={styles.title}>{conversation.name}</span>
-      }
+      <div className={styles.titleArea}>
+        {renaming ? (
+          <input
+            ref={renameRef}
+            className={styles.renameInput}
+            value={renameValue}
+            onChange={e => setRenameValue(e.target.value)}
+            onBlur={handleRenameSubmit}
+            onKeyDown={handleRenameKeyDown}
+          />
+        ) : (
+          <span className={styles.title}>{conversation.name}</span>
+        )}
+
+        {/* "..." menu */}
+        <div className={styles.menuWrap} ref={menuRef}>
+          <button className={styles.menuBtn} onClick={() => setMenuOpen(p => !p)} title="Conversation actions">
+            ⋯
+          </button>
+          {menuOpen && (
+            <div className={styles.dropdown}>
+              <button className={styles.dropdownItem} onClick={startRename}>Rename</button>
+              <button className={[styles.dropdownItem, styles.danger].join(' ')} onClick={handleDeleteConv}>Delete</button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Agent avatars */}
+      <div className={styles.agentRow}>
+        {activeIds.map(id => {
+          const agent = allAgents.find(a => a.id === id)
+          if (!agent) return null
+          const isOffline = !!agent.deletedAt
+          const avatarIcon = (AVATARS.find(a => a.key === agent.avatar) || AVATARS[0]).icon
+          return (
+            <div
+              key={id}
+              className={[styles.agentDot, isOffline && styles.offline].filter(Boolean).join(' ')}
+              title={isOffline ? `${agent.name} (offline)` : agent.name}
+            >
+              {avatarIcon}
+            </div>
+          )
+        })}
+
+        {/* [+] add agent button */}
+        {availableAgents.length > 0 && (
+          <div className={styles.addAgentWrap} ref={addRef}>
+            <button className={styles.addAgentBtn} onClick={() => setAddOpen(p => !p)} title="Add agent to conversation">
+              +
+            </button>
+            {addOpen && (
+              <div className={styles.dropdown}>
+                {availableAgents.map(a => (
+                  <button
+                    key={a.id}
+                    className={styles.dropdownItem}
+                    onClick={() => { onAddAgent(a.id); setAddOpen(false) }}
+                  >
+                    {(AVATARS.find(av => av.key === a.avatar) || AVATARS[0]).icon}
+                    <span className={styles.dropdownAgentName}>{a.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

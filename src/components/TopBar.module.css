@@ -4,17 +4,163 @@
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
+  justify-content: space-between;
   padding: 0 18px;
   background: var(--bg);
+  gap: 12px;
+}
+
+.titleArea {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
 }
 
 .title {
   font-size: 16px;
   font-weight: 500;
   color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .empty {
   color: var(--text-muted);
   font-size: 15px;
+}
+
+.renameInput {
+  font-size: 16px;
+  font-weight: 500;
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 2px 8px;
+  outline: none;
+  flex: 1;
+}
+
+/* ── Menu button ──────────────────────────────────────────── */
+
+.menuWrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.menuBtn {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.menuBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+}
+
+/* ── Dropdown ─────────────────────────────────────────────── */
+
+.dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px;
+  min-width: 120px;
+  z-index: 50;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.dropdownItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.dropdownItem:hover {
+  background: var(--surface-hover);
+}
+
+.dropdownItem.danger {
+  color: #e57373;
+}
+
+.dropdownItem.danger:hover {
+  background: rgba(229, 115, 115, 0.1);
+}
+
+.dropdownAgentName {
+  flex: 1;
+}
+
+/* ── Agent row ────────────────────────────────────────────── */
+
+.agentRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.agentDot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--user-bubble-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  cursor: default;
+}
+
+.agentDot.offline {
+  opacity: 0.4;
+}
+
+.addAgentWrap {
+  position: relative;
+}
+
+.addAgentBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.addAgentBtn:hover {
+  border-color: var(--text-secondary);
+  color: var(--text-secondary);
 }
