@@ -77,6 +77,25 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
                 {conv.name}
               </span>
             )}
+            {/* Avatar stack for conversations with active agents */}
+            {conv.activeAgentIds && conv.activeAgentIds.length > 0 && editingId !== conv.id && (
+              <div className={styles.avatarStack}>
+                {conv.activeAgentIds.slice(0, 3).map(id => {
+                  const agent = (agents || []).find(a => a.id === id)
+                  if (!agent) return null
+                  const avatarIcon = (AVATARS.find(a => a.key === agent.avatar) || AVATARS[0]).icon
+                  return (
+                    <div
+                      key={id}
+                      className={[styles.stackDot, agent.deletedAt && styles.stackOffline].filter(Boolean).join(' ')}
+                      title={agent.name}
+                    >
+                      {avatarIcon}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
             <div className={styles.actions} onClick={e => e.stopPropagation()}>
               <button onClick={() => startEdit(conv)} className={styles.actionBtn} title="Rename">✎</button>
               <button onClick={() => handleDeleteConv(conv)} className={styles.actionBtn} title="Delete">✕</button>

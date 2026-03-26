@@ -56,7 +56,8 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
     sentSystemPrompts,
   })
 
-  // Spawn parallel subprocesses — one per agent
+  // Spawn parallel subprocesses — fire-and-forget pattern.
+  // Return immediately so the renderer's await resolves; results arrive via stream:* events.
   const promises = targetAgents.map(agent => {
     const agentId = agent.id
     const startTime = Date.now()
@@ -89,9 +90,11 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
     })
   })
 
-  // Wait for all agents to resolve (success or error), then signal all-done
-  await Promise.allSettled(promises)
-  win.webContents.send('stream:all-done')
+  // Return immediately — don't block the IPC call on subprocess completion.
+  // After all agents resolve, signal all-done to the renderer.
+  Promise.allSettled(promises).then(() => {
+    win.webContents.send('stream:all-done')
+  })
 
   return { ok: true }
 })
@@ -117,4 +120,10 @@ ipcMain.handle('agents:save', (_e, data) => {
 
 ipcMain.handle('agents:count-usage', (_e, agentId) => {
   return { count: storage.countAgentUsage(agentId) }
+})
+
+ipcMain.handle('conversations:update-agents', async (_e, id, activeAgentIds) => {
+  validateId(id)
+  await storage.updateConversationAgents(id, activeAgentIds)
+  return { ok: true }
 })

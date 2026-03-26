@@ -129,8 +129,11 @@ function appendMessage(id, message) {
     if (existing) {
       existing.name = conv.name
       existing.updatedAt = now
+      if (conv.activeAgentIds) existing.activeAgentIds = conv.activeAgentIds
     } else {
-      index.push({ id: conv.id, name: conv.name, updatedAt: now })
+      const entry = { id: conv.id, name: conv.name, updatedAt: now }
+      if (conv.activeAgentIds) entry.activeAgentIds = conv.activeAgentIds
+      index.push(entry)
     }
     writeIndex(index)
 
@@ -195,6 +198,7 @@ function loadAgents() {
       avatar: 'bot',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      deletedAt: null,
     })
     fs.writeFileSync(AGENTS_PATH, JSON.stringify(data, null, 2), 'utf8')
     return data

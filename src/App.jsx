@@ -4,7 +4,6 @@ import TopBar from './components/TopBar.jsx'
 import ChatArea from './components/ChatArea.jsx'
 import InputBar from './components/InputBar.jsx'
 import { buildContextString } from './utils.js'
-import { parseMentions } from './mentionParser.js'
 import styles from './App.module.css'
 import AgentEditorModal from './components/AgentEditorModal.jsx'
 
@@ -143,12 +142,13 @@ export default function App() {
 
   // ── Add agent to current conversation ───────────────
 
-  function handleAddAgentToConversation(agentId) {
+  async function handleAddAgentToConversation(agentId) {
     if (!selected) return
     const current = selected.activeAgentIds || []
     if (current.includes(agentId)) return
-    const updated = { ...selected, activeAgentIds: [...current, agentId] }
-    setSelected(updated)
+    const newActiveIds = [...current, agentId]
+    setSelected(prev => ({ ...prev, activeAgentIds: newActiveIds }))
+    await window.api.updateConversationAgents(selected.id, newActiveIds)
   }
 
   // ── Send message ────────────────────────────────────

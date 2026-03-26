@@ -58,6 +58,40 @@
   display: none;
 }
 
+/* Avatar stack on right side of conversation items */
+.avatarStack {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+  margin-left: auto;
+  margin-right: 4px;
+}
+
+.stackDot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--user-bubble-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+}
+
+.stackDot svg {
+  width: 10px;
+  height: 10px;
+}
+
+.stackOffline {
+  opacity: 0.4;
+}
+
+/* Hide avatar stack when actions are shown on hover */
+.item:hover .avatarStack {
+  display: none;
+}
+
 /* Actions hidden by default; revealed on hover via .item:hover .actions */
 .actions {
   display: none;

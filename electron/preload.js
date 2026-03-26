@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('api', {
   createConversation: () => ipcRenderer.invoke('conversations:create'),
   renameConversation: (id, name) => ipcRenderer.invoke('conversations:rename', id, name),
   deleteConversation: (id) => ipcRenderer.invoke('conversations:delete', id),
+  updateConversationAgents: (id, activeAgentIds) => ipcRenderer.invoke('conversations:update-agents', id, activeAgentIds),
 
   // Agents
   loadAgents: () => ipcRenderer.invoke('agents:load'),
