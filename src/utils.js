@@ -6,7 +6,11 @@ export function buildContextString(summary, history, agentName, agentInstruction
   if (summary) parts.push(`Summarized history: ${summary}`)
   if (history.length > 0) {
     const transcript = history
-      .map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`)
+      .map(m => {
+        if (m.role === 'user') return `User: ${m.content}`
+        const label = m.agentName ? `[${m.agentName}]` : 'Assistant'
+        return `${label}: ${m.content}`
+      })
       .join('\n')
     parts.push(`Conversation so far:\n${transcript}`)
   }
