@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import styles from './ChatArea.module.css'
+import AVATARS from '../avatars.jsx'
 
 const REMARK_PLUGINS = [remarkGfm]
 
@@ -18,11 +19,6 @@ function MarkdownContent({ children }) {
   )
 }
 
-/**
- * Parse the raw system prompt into structured parts:
- * - preamble: everything before "Conversation so far:\n" (injection guard + summary)
- * - runs: array of { user, assistant } pairs parsed from the transcript
- */
 function parseSystemPrompt(raw) {
   if (!raw) return { preamble: '', runs: [] }
   const marker = 'Conversation so far:\n'
@@ -32,7 +28,6 @@ function parseSystemPrompt(raw) {
   const preamble = raw.slice(0, idx).trimEnd()
   const transcript = raw.slice(idx + marker.length)
 
-  // Split transcript into User:/Assistant: segments
   const runs = []
   const lines = transcript.split('\n')
   let currentUser = null
@@ -40,31 +35,34 @@ function parseSystemPrompt(raw) {
 
   for (const line of lines) {
     if (line.startsWith('User: ')) {
-      // Save previous run if exists
       if (currentUser !== null) {
         runs.push({ user: currentUser, assistant: currentAssistant })
       }
       currentUser = line.slice(6)
       currentAssistant = null
-    } else if (line.startsWith('Assistant: ')) {
-      currentAssistant = line.slice(11)
+    } else if (line.startsWith('Assistant: ') || /^\[.+\]: /.test(line)) {
+      if (currentAssistant !== null) {
+        runs.push({ user: currentUser, assistant: currentAssistant })
+        currentUser = null
+      }
+      currentAssistant = line
     } else if (currentAssistant !== null) {
       currentAssistant += '\n' + line
     } else if (currentUser !== null) {
       currentUser += '\n' + line
     }
   }
-  // Push final run
-  if (currentUser !== null) {
+  if (currentUser !== null || currentAssistant !== null) {
     runs.push({ user: currentUser, assistant: currentAssistant })
   }
 
   return { preamble, runs }
 }
 
-export default function ChatArea({ conversation, streamingText, streaming, searchStatus }) {
+export default function ChatArea({ conversation, streamingTexts, streaming, searchStatuses, pendingAgentIds, streamErrors, agents }) {
   const bottomRef = useRef(null)
-  const [inspecting, setInspecting] = useState(null) // user message object or null
+  const [inspecting, setInspecting] = useState(null)
+  const [inspectAgentId, setInspectAgentId] = useState(null)
   const [copiedId, setCopiedId] = useState(null)
 
   function handleCopy(e, msg, msgId) {
@@ -75,79 +73,153 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
   }
 
   const messages = conversation?.messages ?? []
+  const allAgents = agents || []
 
-  // Derive inspector values from the inspected user message
-  const rawPrompt = inspecting
-    ? (inspecting.sentSystemPrompt || inspecting.sentContext || '')
-    : ''
+  // Inspector state
+  const rawPrompt = useMemo(() => {
+    if (!inspecting) return ''
+    if (inspecting.role === 'assistant') {
+      return inspecting.sentSystemPrompt || ''
+    }
+    if (inspecting.sentSystemPrompts && inspectAgentId) {
+      return inspecting.sentSystemPrompts[inspectAgentId] || ''
+    }
+    return inspecting.sentSystemPrompt || inspecting.sentContext || ''
+  }, [inspecting, inspectAgentId])
+
   const userMessage = inspecting ? inspecting.content : ''
-  const tokenEstimate = inspecting
-    ? estimateTokens(rawPrompt + '\n' + userMessage)
-    : 0
+  const tokenEstimate = inspecting ? estimateTokens(rawPrompt + '\n' + userMessage) : 0
   const { preamble, runs } = useMemo(() => parseSystemPrompt(rawPrompt), [rawPrompt])
+
+  const inspectAgentOptions = useMemo(() => {
+    if (!inspecting || inspecting.role !== 'user' || !inspecting.sentSystemPrompts) return []
+    return Object.keys(inspecting.sentSystemPrompts).map(id => {
+      const agent = allAgents.find(a => a.id === id)
+      return { id, name: agent?.name || id.slice(0, 8) }
+    })
+  }, [inspecting, allAgents])
+
+  function openInspector(msg) {
+    setInspecting(msg)
+    if (msg.role === 'user' && msg.sentSystemPrompts) {
+      const firstId = Object.keys(msg.sentSystemPrompts)[0]
+      setInspectAgentId(firstId || null)
+    } else {
+      setInspectAgentId(null)
+    }
+  }
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [conversation?.messages, streamingText])
+  }, [conversation?.messages, streamingTexts])
 
   if (!conversation) {
     return <div className={styles.empty}>No conversations yet. Click + to start one.</div>
   }
 
+  function getAgentInfo(msg) {
+    if (!msg.agentId) return null
+    return {
+      name: msg.agentName || 'Agent',
+      avatar: msg.agentAvatar || 'bot',
+      isOffline: !!allAgents.find(a => a.id === msg.agentId)?.deletedAt,
+    }
+  }
+
   return (
     <div className={styles.root}>
-      {conversation.messages.map((msg, i) => {
-        const inspectable = msg.role === 'assistant' && i > 0
+      {messages.map((msg, i) => {
+        const agentInfo = msg.role === 'assistant' ? getAgentInfo(msg) : null
+        const isInspectable = msg.role === 'assistant' ||
+          (msg.role === 'user' && (msg.sentSystemPrompts || msg.sentSystemPrompt || msg.sentContext))
+        const msgId = msg.timestamp || i
+
         return (
-          <div
-            key={msg.timestamp || i}
-            onClick={inspectable ? () => setInspecting(messages[i - 1]) : undefined}
-            className={[styles.bubble, styles[msg.role], inspectable && styles.inspectable].filter(Boolean).join(' ')}
-          >
-            {msg.role === 'user'
-              ? msg.content
-              : <>
-                  <button
-                    className={styles.copyBtn}
-                    onClick={(e) => handleCopy(e, msg, msg.timestamp || i)}
-                    title="Copy response"
-                  >
-                    {copiedId === (msg.timestamp || i) ? (
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                    ) : (
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <div key={msgId}>
+            {agentInfo && (
+              <div className={[styles.agentHeader, agentInfo.isOffline && styles.offlineAgent].filter(Boolean).join(' ')}>
+                <div className={styles.agentBubbleAvatar}>
+                  {(AVATARS.find(a => a.key === agentInfo.avatar) || AVATARS[0]).icon}
+                </div>
+                <span className={styles.agentBubbleName}>{agentInfo.name}</span>
+                {agentInfo.isOffline && <span className={styles.offlineBadge}>offline</span>}
+              </div>
+            )}
+
+            <div
+              onClick={isInspectable ? () => openInspector(msg) : undefined}
+              className={[
+                styles.bubble,
+                styles[msg.role],
+                isInspectable && styles.inspectable,
+              ].filter(Boolean).join(' ')}
+            >
+              {msg.role === 'user'
+                ? msg.content
+                : <>
+                    <button
+                      className={styles.copyBtn}
+                      onClick={(e) => handleCopy(e, msg, msgId)}
+                      title="Copy response"
+                    >
+                      {copiedId === msgId ? (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      ) : (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      )}
+                    </button>
+                    <MarkdownContent>{msg.content}</MarkdownContent>
+                    {msg.duration_ms != null && (
+                      <div className={styles.duration}>
+                        {(msg.duration_ms / 1000).toFixed(1)}s
+                      </div>
                     )}
-                  </button>
-                  <MarkdownContent>{msg.content}</MarkdownContent>
-                  {msg.duration_ms != null && (
-                    <div className={styles.duration}>
-                      {(msg.duration_ms / 1000).toFixed(1)}s
-                    </div>
-                  )}
-                </>
-            }
+                  </>
+              }
+            </div>
           </div>
         )
       })}
 
-      {streaming && streamingText && (
-        <div className={[styles.bubble, styles.assistant, styles.streaming].join(' ')}>
-          <MarkdownContent>{streamingText}</MarkdownContent>
-        </div>
-      )}
+      {/* Per-agent streaming bubbles */}
+      {streaming && (pendingAgentIds || []).map(agentId => {
+        const text = (streamingTexts || {})[agentId] || ''
+        const status = (searchStatuses || {})[agentId]
+        const error = (streamErrors || {})[agentId]
+        const agent = allAgents.find(a => a.id === agentId)
+        const agentName = agent?.name || 'Agent'
+        const agentAvatar = agent?.avatar || 'bot'
 
-      {streaming && searchStatus && (
-        <div className={styles.status}>
-          {searchStatus === 'searching' ? 'Searching the web…' : 'Fetching page…'}
-        </div>
-      )}
-
-      {streaming && !streamingText && !searchStatus && (
-        <div className={styles.status}>Thinking…</div>
-      )}
+        return (
+          <div key={`stream-${agentId}`}>
+            <div className={styles.agentHeader}>
+              <div className={styles.agentBubbleAvatar}>
+                {(AVATARS.find(a => a.key === agentAvatar) || AVATARS[0]).icon}
+              </div>
+              <span className={styles.agentBubbleName}>{agentName}</span>
+            </div>
+            {error ? (
+              <div className={[styles.bubble, styles.assistant, styles.errorBubble].join(' ')}>
+                {error}
+              </div>
+            ) : text ? (
+              <div className={[styles.bubble, styles.assistant, styles.streaming].join(' ')}>
+                <MarkdownContent>{text}</MarkdownContent>
+              </div>
+            ) : status ? (
+              <div className={styles.status}>
+                {status === 'searching' ? 'Searching the web…' : 'Fetching page…'}
+              </div>
+            ) : (
+              <div className={styles.status}>Thinking…</div>
+            )}
+          </div>
+        )
+      })}
 
       <div ref={bottomRef} />
 
+      {/* Inspector modal */}
       {inspecting && (
         <div className={styles.overlay} onClick={() => setInspecting(null)}>
           <div className={styles.modal} onClick={e => e.stopPropagation()}>
@@ -156,6 +228,21 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
               <span className={styles.modalTokens}>~{tokenEstimate} tokens</span>
             </div>
             <div className={styles.modalBody}>
+              {inspectAgentOptions.length > 1 && (
+                <div className={styles.agentSelector}>
+                  <span className={styles.selectorLabel}>Agent:</span>
+                  {inspectAgentOptions.map(opt => (
+                    <button
+                      key={opt.id}
+                      className={[styles.selectorBtn, inspectAgentId === opt.id && styles.selectorActive].filter(Boolean).join(' ')}
+                      onClick={() => setInspectAgentId(opt.id)}
+                    >
+                      {opt.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div className={styles.sectionLabel}>SYSTEM PROMPT</div>
               <pre className={styles.systemPromptBlock}>
                 {preamble || '(empty)'}
@@ -169,11 +256,15 @@ export default function ChatArea({ conversation, streamingText, streaming, searc
                     <div key={i} className={styles.run}>
                       <div className={styles.runHeader}>Run {i + 1}</div>
                       <div className={styles.runBody}>
-                        <div className={styles.runRole}>User:</div>
-                        <div className={styles.runContent}>{run.user}</div>
+                        {run.user && (
+                          <>
+                            <div className={styles.runRole}>User:</div>
+                            <div className={styles.runContent}>{run.user}</div>
+                          </>
+                        )}
                         {run.assistant && (
                           <>
-                            <div className={styles.runRole}>Assistant:</div>
+                            <div className={styles.runRole}>Response:</div>
                             <div className={styles.runContent}>{run.assistant}</div>
                           </>
                         )}

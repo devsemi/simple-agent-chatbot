@@ -232,3 +232,91 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* ── Agent bubble header ──────────────────────────────────── */
+
+.agentHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  padding-left: 4px;
+}
+
+.agentBubbleAvatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--user-bubble-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+}
+
+.agentBubbleAvatar svg {
+  width: 12px;
+  height: 12px;
+}
+
+.agentBubbleName {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.offlineAgent .agentBubbleAvatar {
+  opacity: 0.4;
+}
+
+.offlineAgent .agentBubbleName {
+  color: var(--text-muted);
+}
+
+.offlineBadge {
+  font-size: 10px;
+  color: var(--text-muted);
+  background: var(--surface-hover);
+  padding: 1px 6px;
+  border-radius: 8px;
+}
+
+.errorBubble {
+  color: #e57373;
+  font-size: 14px;
+}
+
+/* ── Inspector agent selector ─────────────────────────────── */
+
+.agentSelector {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.selectorLabel {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.selectorBtn {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.selectorBtn:hover {
+  border-color: var(--text-muted);
+}
+
+.selectorActive {
+  background: var(--user-bubble-bg);
+  border-color: var(--accent);
+  color: var(--accent);
+}
