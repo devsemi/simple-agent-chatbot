@@ -145,3 +145,27 @@ Timestamps are UTC in storage, displayed as local time in UI.
 - **Bubble alignment** — user message bubbles are right-aligned; agent response bubbles are left-aligned.
 - **Intermediate text as status** — pre-tool text (e.g. "Let me search for that") from `assistant` events containing `tool_use` blocks is shown as muted status text (like "Thinking…"), not in the response bubble. Replaced by tool status or real response text when available.
 - **Debug logging** — `npm run dev:electron-debug` enables color-coded terminal logs (cyan `[claude]`, magenta `[ipc]`) showing system prompts, stdin content, tool use events, and results. Driven by `DEBUG_CLAUDE=1` env var. Normal `npm run dev:electron` has no logging.
+
+## Lessons Learned (Common Pitfalls)
+
+Rules derived from bugs found during development. Check these before shipping changes.
+
+### Context & Prompt Management
+
+1. **Filter ALL message types per agent, not just responses.** When building per-agent history, filter both user messages (by `targetAgentIds`) AND assistant messages (by `agentName`). A user message like "tell me more" directed at agent A is meaningless noise to agent B without agent A's preceding response.
+
+2. **Strip routing metadata from content sent to the model.** `@mentions` are routing instructions for the app — strip them from stdin and from history transcript before sending to the CLI. They waste tokens and can confuse the model.
+
+3. **The inspector must show what was actually sent, not the message's own content.** When inspecting an assistant bubble, the "USER MESSAGE" section must show the *triggering user message* (walk backward through `messages` to find it), not `inspecting.content` which is the assistant's own response.
+
+4. **Always verify prompts with debug logging after changes.** Use `npm run dev:electron-debug` to inspect the actual system prompt and stdin content. Read the logs end-to-end — what looks correct in code can produce wrong output when history filtering, mention stripping, and prompt assembly interact.
+
+### Streaming & React State
+
+5. **Never remove an item from a render list if its replacement hasn't loaded yet.** Removing an agent from `pendingAgentIds` on `stream:end` makes its bubble vanish, but the authoritative message from disk isn't loaded until `stream:all-done`. Use a transition state (`finishedAgentIds`) to keep the content visible during the gap.
+
+6. **Pre-tool text is status, not response.** `assistant` events that contain `tool_use` blocks often include throwaway text like "Let me search for that." Send it via a separate channel (`stream:intermediate`) and render it as muted status text — never append it to `streamingTexts` or it will pollute the bubble until the disk reload overwrites it.
+
+### CSS & Layout
+
+7. **`align-self` only works relative to the direct flex parent.** A wrapper `<div>` between a flex container and a child element breaks `align-self`. Either make the wrapper a flex column itself, or apply alignment on the wrapper (e.g. `.userRow { display: flex; flex-direction: column; align-items: flex-end }`).
