@@ -7,6 +7,15 @@ const DATA_DIR = path.join(os.homedir(), '.claude-chatbot', 'conversations')
 const INDEX_PATH = path.join(DATA_DIR, 'index.json')
 const AGENTS_PATH = path.join(os.homedir(), '.claude-chatbot', 'agents.json')
 
+const writeQueues = new Map() // convId → Promise chain
+
+function queueWrite(convId, writeFn) {
+  const prev = writeQueues.get(convId) || Promise.resolve()
+  const next = prev.then(() => writeFn()).catch((err) => { console.error('queueWrite error:', err) })
+  writeQueues.set(convId, next)
+  return next
+}
+
 function ensureDataDir() {
   fs.mkdirSync(DATA_DIR, { recursive: true })
   if (!fs.existsSync(INDEX_PATH)) {
@@ -92,31 +101,56 @@ function deleteConversation(id) {
 }
 
 function appendMessage(id, message) {
-  const conv = readConversation(id)
-  conv.messages.push(message)
-  const now = new Date().toISOString()
-  conv.updatedAt = now
+  return queueWrite(id, async () => {
+    const conv = readConversation(id)
+    conv.messages.push(message)
+    const now = new Date().toISOString()
+    conv.updatedAt = now
 
-  // Set name from first user message if still default
-  if (conv.name === 'New Conversation' && message.role === 'user') {
-    const raw = message.content.trim()
-    conv.name = raw.length > 60 ? raw.slice(0, 60) + '…' : raw
-  }
+    // Set name from first user message if still default
+    if (conv.name === 'New Conversation' && message.role === 'user') {
+      const raw = message.content.trim()
+      conv.name = raw.length > 60 ? raw.slice(0, 60) + '…' : raw
+    }
 
-  writeConversation(conv)
+    writeConversation(conv)
 
-  // Upsert index entry
+    // Upsert index entry
+    const index = readIndex()
+    const existing = index.find((e) => e.id === id)
+    if (existing) {
+      existing.name = conv.name
+      existing.updatedAt = now
+    } else {
+      index.push({ id: conv.id, name: conv.name, updatedAt: now })
+    }
+    writeIndex(index)
+
+    return conv
+  })
+}
+
+function updateConversationAgents(id, activeAgentIds) {
+  return queueWrite(id, async () => {
+    const conv = readConversation(id)
+    conv.activeAgentIds = activeAgentIds
+    writeConversation(conv)
+    return conv
+  })
+}
+
+function countAgentUsage(agentId) {
   const index = readIndex()
-  const existing = index.find((e) => e.id === id)
-  if (existing) {
-    existing.name = conv.name
-    existing.updatedAt = now
-  } else {
-    index.push({ id: conv.id, name: conv.name, updatedAt: now })
+  let count = 0
+  for (const entry of index) {
+    try {
+      const conv = readConversation(entry.id)
+      if (conv.activeAgentIds && conv.activeAgentIds.includes(agentId)) {
+        count++
+      }
+    } catch { /* skip unreadable */ }
   }
-  writeIndex(index)
-
-  return conv
+  return count
 }
 
 function saveSummary(id, summary) {
@@ -176,4 +210,6 @@ module.exports = {
   saveSummary,
   loadAgents,
   saveAgents,
+  updateConversationAgents,
+  countAgentUsage,
 }
