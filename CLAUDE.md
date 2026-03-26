@@ -34,25 +34,27 @@ The app has two processes that communicate via IPC:
 | `electron/ipc.js` | All `ipcMain.handle` registrations |
 | `electron/storage.js` | Read/write conversation JSON files, index, and agent profiles |
 | `electron/claude.js` | CLI path resolution, message subprocess, summary subprocess |
-| `src/App.jsx` | Root state: conversation list, selected, streaming, searchStatus, rate-limit banner, claude-found check, active agent, agentEditorOpen |
+| `src/App.jsx` | Root state: conversation list, selected, streaming, per-agent streaming maps (streamingTexts, searchStatuses, pendingAgentIds, streamErrors), agent roster, agentEditorOpen |
 | `src/App.module.css` | Layout shell styles (root, layout, main, banner, errorScreen) |
-| `src/components/Sidebar.jsx` | Conversation list, New button, CSS-only hover actions for rename/delete (no hoveredId state), agent footer card |
+| `src/components/Sidebar.jsx` | Conversation list, New button, CSS-only hover actions for rename/delete (no hoveredId state), agent roster section replacing single agent footer |
 | `src/components/Sidebar.module.css` | Sidebar styles; hover/focus enhancements via `:hover`; editing guard via `.item.editing:hover .actions` |
-| `src/components/TopBar.jsx` | Read-only conversation name display |
+| `src/components/TopBar.jsx` | Conversation title with '...' actions menu (rename/delete), agent avatar row, [+] add-agent dropdown |
 | `src/components/TopBar.module.css` | TopBar styles |
-| `src/components/ChatArea.jsx` | Message history + streaming display (react-markdown), sent-context inspector modal, copy button on assistant bubbles |
+| `src/components/ChatArea.jsx` | Message history + streaming display (react-markdown), agent-labeled bubbles, per-agent streaming, inspector modal with agent tabs, copy button on assistant bubbles |
 | `src/components/ChatArea.module.css` | Bubble variants, streaming/inspectable states, inspector modal styles, copy button styles |
-| `src/components/AgentEditorModal.jsx` | Modal for editing agent profile (avatar, name, model, instruction) |
+| `src/components/AgentEditorModal.jsx` | Modal for add/edit/delete agent profile (avatar, name, model, instruction); name validation (alphanumeric + underscore/hyphen, unique) |
 | `src/components/AgentEditorModal.module.css` | Agent editor modal styles |
-| `src/components/InputBar.jsx` | Textarea, Send, IME-safe Enter handling |
+| `src/components/InputBar.jsx` | Textarea, Send, IME-safe Enter handling, @mention autocomplete |
 | `src/components/InputBar.module.css` | Input pill styles; placeholder rules (moved from theme.css) |
 | `src/avatars.jsx` | Shared `AVATARS` array (key → SVG icon) used by AgentEditorModal and Sidebar |
 | `src/utils.js` | `buildContextString` — shared context helper for optimistic UI |
+| `src/mentionParser.js` | `@mention` parsing (parseMentions, hasValidMention) |
+| `src/idUtil.js` | UUID generation wrapper for browser context |
 | `src/theme.css` | CSS custom properties (palette, typography, scrollbars, code blocks) — no component styles |
 
 ## Claude CLI Invocation
 
-Each user message spawns a fresh subprocess:
+Each user message spawns a fresh subprocess per active agent. For multi-agent conversations, N subprocesses are spawned in parallel (one per active agent):
 
 ```bash
 claude -p --output-format stream-json \
@@ -87,25 +89,26 @@ Summary generation uses `--output-format json` (not `stream-json`) with a 10-sec
 
 Conversations live in `~/.claude-chatbot/conversations/`:
 
-- `<uuid>.json` — full conversation (messages, summary, name, timestamps)
-- `index.json` — lightweight list for sidebar (id, name, updatedAt), sorted by most recent
+- `<uuid>.json` — full conversation (messages, summary, name, timestamps, `activeAgentIds` array)
+- `index.json` — lightweight list for sidebar (id, name, updatedAt, `activeAgentIds`), sorted by most recent
 
 Agent profiles live in `~/.claude-chatbot/agents.json`:
 
-- Contains `activeAgentId` and `agents` array (each with id, name, instruction, model, avatar, timestamps)
+- Contains `agents` array (each with id, name, instruction, model, avatar, timestamps, optional `deletedAt` for soft delete)
 - Auto-created with a default agent (name="Claude", model="sonnet", empty instruction) on first launch
+- Agent names: alphanumeric + underscore/hyphen only, no spaces, must be unique across non-deleted agents
 
 Timestamps are UTC in storage, displayed as local time in UI.
 
 ## Message Send Flow
 
-1. Renderer optimistically appends user message to UI state (with `sentSystemPrompt` snapshot including agent instruction)
-2. Renderer calls `window.api.sendMessage(id, message, summary, history, agent)` — passes current message history and active agent (name, instruction, model) directly
-3. Main process builds `sentSystemPrompt` (injection guard + agent instruction + summary + history), saves user message (with `sentSystemPrompt`) to disk, then spawns `claude` subprocess with `--model <agent.model>`
-4. Streams `assistant` event chunks back via `stream:chunk` IPC events; `tool_use` blocks emit `stream:tool-start` with the tool name
+1. Renderer optimistically appends user message to UI state (with `sentSystemPrompts` map keyed by agent id, one snapshot per active agent)
+2. Renderer calls `window.api.sendMessage(id, message, summary, history, agents)` — passes current message history and active agents array (each with name, instruction, model) directly
+3. Main process builds `sentSystemPrompt` per agent (injection guard + agent instruction + summary + history), saves user message (with `sentSystemPrompts` map) to disk, then spawns N `claude` subprocesses in parallel (one per agent) each with `--model <agent.model>`
+4. Each subprocess streams `assistant` event chunks back via `stream:chunk` IPC events tagged with agent id; `tool_use` blocks emit `stream:tool-start` with the tool name and agent id
 5. On `rate_limit_event`: emits `stream:rate-limit`; renderer shows a timed banner
-6. On `result` event: saves authoritative assistant response to disk, emits `stream:end`
-7. Renderer reloads conversation from disk to update UI
+6. On `result` event per agent: saves authoritative assistant response to disk (serialized via per-conversation write queue), emits `stream:end` with agent id
+7. After all agents finish: emits `stream:all-done`; renderer reloads conversation from disk to update UI
 
 ## Security
 
@@ -119,10 +122,15 @@ Timestamps are UTC in storage, displayed as local time in UI.
 ## Additional UI Behaviours
 
 - **Claude CLI check** — on startup, `checkClaude()` is called; if the CLI is not found, a full-screen error message is shown instead of the app.
-- **Sent context inspector** — clicking any assistant message bubble opens a modal with three sections: (1) SYSTEM PROMPT — injection guard + summarized history, displayed as raw monospace text; (2) CONVERSATION SO FAR — prior turns parsed into labeled runs (Run 1, Run 2, …) for readability (display-only, not sent to the LLM); (3) USER MESSAGE — the stdin input that triggered the response. Includes an estimated token count. Falls back to legacy `sentContext` field for old messages. User bubbles are inert.
+- **Sent context inspector** — clicking any assistant message bubble opens a modal with three sections: (1) SYSTEM PROMPT — injection guard + summarized history, displayed as raw monospace text; (2) CONVERSATION SO FAR — prior turns parsed into labeled runs (Run 1, Run 2, …) for readability (display-only, not sent to the LLM); (3) USER MESSAGE — the stdin input that triggered the response. Includes an estimated token count. Falls back to legacy `sentContext` field for old messages. User bubbles are inert. Note: user messages store `sentSystemPrompts` (plural, a map keyed by agent id); assistant messages store `sentSystemPrompt` (singular, the prompt used for that specific agent response). The inspector uses whichever field is present.
 - **Response timing label** — each assistant bubble shows wall-clock response time in the bottom-right corner (e.g. `3.2s`); stored as `duration_ms` on the message; absent on messages predating this feature.
 - **GFM markdown** — assistant responses render via `remark-gfm`; tables, strikethrough, and autolinks display correctly. CSS scoped to `.markdown-body`.
 - **Rate limit banner** — shown at the top of the app for 10 seconds when a `rate_limit_event` is received; auto-dismisses.
 - **Web search indicators** — "Searching the web…" or "Fetching page…" shown in the streaming area when Claude uses `WebSearch` or `WebFetch` tools; replaced by streamed text when Claude begins writing.
-- **Agent profile** — sidebar footer shows the active agent (avatar, name, model). Clicking opens a modal editor to configure name, instruction (personality), model (haiku/sonnet/opus), and avatar (predefined SVG icons). Agent instruction is injected into the system prompt after the injection guard. Stored in `~/.claude-chatbot/agents.json`. Architecture supports multiple agents for future expansion.
+- **Agent roster in sidebar** — sidebar footer replaced by an agent roster section listing all non-deleted agents (avatar, name, model). Clicking an agent opens the modal editor. A [+] button adds a new agent.
+- **Agent profile editor** — modal supports add/edit/delete modes. Configures name (alphanumeric + underscore/hyphen, unique), instruction (personality), model (haiku/sonnet/opus), and avatar (predefined SVG icons). Agent instruction is injected into the system prompt after the injection guard. Stored in `~/.claude-chatbot/agents.json`.
+- **TopBar agent status row** — below the conversation title, the TopBar shows avatars for each active agent in the current conversation. A [+] button opens a dropdown to add another agent to the conversation.
+- **Per-agent streaming bubbles** — each agent's response streams into its own bubble labeled with the agent's avatar and name. Bubbles appear in the order agents were activated.
+- **"offline" badge for deleted agents** — if an agent has been soft-deleted, their bubbles display an "offline" badge instead of the normal avatar indicator.
+- **@mention autocomplete** — typing `@` in the input bar opens a popover listing available agents; selecting one inserts the mention. Mentions route the message to the named agent(s).
 - **Copy button** — clipboard icon appears on hover in the top-right of assistant message bubbles. Copies raw markdown text. Icon swaps to checkmark for 1.5s after copying. User bubbles have no copy button.
