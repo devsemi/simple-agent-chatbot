@@ -59,7 +59,7 @@ function parseSystemPrompt(raw) {
   return { preamble, runs }
 }
 
-export default function ChatArea({ conversation, streamingTexts, streaming, searchStatuses, pendingAgentIds, streamErrors, agents }) {
+export default function ChatArea({ conversation, streamingTexts, streaming, searchStatuses, pendingAgentIds, finishedAgentIds, streamErrors, intermediateTexts, agents }) {
   const bottomRef = useRef(null)
   const [inspecting, setInspecting] = useState(null)
   const [inspectAgentId, setInspectAgentId] = useState(null)
@@ -87,7 +87,17 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
     return inspecting.sentSystemPrompt || inspecting.sentContext || ''
   }, [inspecting, inspectAgentId])
 
-  const userMessage = inspecting ? inspecting.content : ''
+  // For assistant messages, find the preceding user message that triggered this response
+  const userMessage = useMemo(() => {
+    if (!inspecting) return ''
+    if (inspecting.role === 'user') return inspecting.content
+    // Walk backward from this assistant message to find the triggering user message
+    const idx = messages.findIndex(m => m === inspecting)
+    for (let i = idx - 1; i >= 0; i--) {
+      if (messages[i].role === 'user') return messages[i].content
+    }
+    return ''
+  }, [inspecting, messages])
   const tokenEstimate = inspecting ? estimateTokens(rawPrompt + '\n' + userMessage) : 0
   const { preamble, runs } = useMemo(() => parseSystemPrompt(rawPrompt), [rawPrompt])
 
@@ -135,7 +145,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
         const msgId = msg.timestamp || i
 
         return (
-          <div key={msgId}>
+          <div key={msgId} className={msg.role === 'user' ? styles.userRow : undefined}>
             {agentInfo && (
               <div className={[styles.agentHeader, agentInfo.isOffline && styles.offlineAgent].filter(Boolean).join(' ')}>
                 <div className={styles.agentBubbleAvatar}>
@@ -181,11 +191,42 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
         )
       })}
 
-      {/* Per-agent streaming bubbles */}
+      {/* Per-agent finished bubbles (done streaming, awaiting disk reload) */}
+      {streaming && (finishedAgentIds || []).map(agentId => {
+        const text = (streamingTexts || {})[agentId] || ''
+        const error = (streamErrors || {})[agentId]
+        const agent = allAgents.find(a => a.id === agentId)
+        const agentName = agent?.name || 'Agent'
+        const agentAvatar = agent?.avatar || 'bot'
+        if (!text && !error) return null
+
+        return (
+          <div key={`done-${agentId}`}>
+            <div className={styles.agentHeader}>
+              <div className={styles.agentBubbleAvatar}>
+                {(AVATARS.find(a => a.key === agentAvatar) || AVATARS[0]).icon}
+              </div>
+              <span className={styles.agentBubbleName}>{agentName}</span>
+            </div>
+            {error ? (
+              <div className={[styles.bubble, styles.assistant, styles.errorBubble].join(' ')}>
+                {error}
+              </div>
+            ) : (
+              <div className={[styles.bubble, styles.assistant].join(' ')}>
+                <MarkdownContent>{text}</MarkdownContent>
+              </div>
+            )}
+          </div>
+        )
+      })}
+
+      {/* Per-agent streaming bubbles (still in progress) */}
       {streaming && (pendingAgentIds || []).map(agentId => {
         const text = (streamingTexts || {})[agentId] || ''
         const status = (searchStatuses || {})[agentId]
         const error = (streamErrors || {})[agentId]
+        const intermediate = (intermediateTexts || {})[agentId]
         const agent = allAgents.find(a => a.id === agentId)
         const agentName = agent?.name || 'Agent'
         const agentAvatar = agent?.avatar || 'bot'
@@ -210,6 +251,8 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
               <div className={styles.status}>
                 {status === 'searching' ? 'Searching the web…' : 'Fetching page…'}
               </div>
+            ) : intermediate ? (
+              <div className={styles.status}>{intermediate}</div>
             ) : (
               <div className={styles.status}>Thinking…</div>
             )}
@@ -280,6 +323,18 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
               <pre className={styles.userMessageBlock}>
                 {userMessage}
               </pre>
+
+              {inspecting?.toolUses?.length > 0 && (
+                <>
+                  <hr className={styles.sectionDivider} />
+                  <div className={styles.sectionLabel}>TOOLS USED</div>
+                  <div className={styles.toolUsesList}>
+                    {inspecting.toolUses.map((tu, i) => (
+                      <div key={i} className={styles.toolUseItem}>{tu.tool}</div>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
             <button className={styles.modalClose} onClick={() => setInspecting(null)}>
               Close

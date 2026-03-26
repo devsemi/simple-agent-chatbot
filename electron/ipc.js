@@ -2,6 +2,13 @@ const { ipcMain, BrowserWindow } = require('electron')
 const storage = require('./storage')
 const { resolveCLI, buildFullSystemPrompt, sendMessage, generateSummary } = require('./claude')
 
+const DEBUG = !!process.env.DEBUG_CLAUDE
+function debugLog(...args) {
+  if (!DEBUG) return
+  const ts = new Date().toISOString().slice(11, 23)
+  console.log(`\x1b[35m[ipc ${ts}]\x1b[0m`, ...args)
+}
+
 storage.ensureDataDir()
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -40,6 +47,7 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
   // agents is an array of { id, name, instruction, model, avatar }
   // Enforce max agents cap
   const targetAgents = (agents || []).slice(0, MAX_AGENTS_PER_SEND)
+  debugLog(`Send message to ${targetAgents.length} agent(s):`, targetAgents.map(a => `${a.name} (${a.model})`).join(', '))
   if (targetAgents.length === 0) {
     return { ok: false, error: 'No agents targeted' }
   }
@@ -48,7 +56,7 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
   const sentSystemPrompts = {}
   for (const agent of targetAgents) {
     sentSystemPrompts[agent.id] = buildFullSystemPrompt(
-      summary, history || [], agent.name, agent.instruction
+      summary, history || [], agent.name, agent.instruction, agent.id
     )
   }
 
@@ -61,25 +69,33 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
     sentSystemPrompts,
   })
 
+  // Strip @mentions from user message for stdin (routing is already handled)
+  const stdinMessage = userMessage.replace(/(?<!\w)@\w[\w-]*/g, '').replace(/\s+/g, ' ').trim()
+
   // Spawn parallel subprocesses — fire-and-forget pattern.
   // Return immediately so the renderer's await resolves; results arrive via stream:* events.
   const promises = targetAgents.map(agent => {
     const agentId = agent.id
     const startTime = Date.now()
     const systemPrompt = sentSystemPrompts[agentId]
+    const toolUses = []
 
     return sendMessage(
-      userMessage,
+      stdinMessage,
       summary,
       history,
       (chunk) => safeSend('stream:chunk', { agentId, text: chunk }),
       (info)  => safeSend('stream:rate-limit', { agentId, ...info }),
-      (tool)  => safeSend('stream:tool-start', { agentId, tool }),
+      (tool)  => {
+        toolUses.push({ tool, timestamp: new Date().toISOString() })
+        safeSend('stream:tool-start', { agentId, tool })
+      },
+      (text)  => safeSend('stream:intermediate', { agentId, text }),
       agent.model,
       systemPrompt
     ).then(async (result) => {
       const duration_ms = Date.now() - startTime
-      await storage.appendMessage(id, {
+      const msg = {
         role: 'assistant',
         content: result,
         timestamp: new Date().toISOString(),
@@ -88,7 +104,9 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
         agentName: agent.name,
         agentAvatar: agent.avatar,
         sentSystemPrompt: systemPrompt,
-      })
+      }
+      if (toolUses.length > 0) msg.toolUses = toolUses
+      await storage.appendMessage(id, msg)
       safeSend('stream:end', { agentId, result })
     }).catch((err) => {
       safeSend('stream:error', { agentId, error: err.message })

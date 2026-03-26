@@ -46,6 +46,11 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('stream:tool-start', listener)
     return () => ipcRenderer.removeListener('stream:tool-start', listener)
   },
+  onIntermediateText: (callback) => {
+    const listener = (_event, data) => callback(data)
+    ipcRenderer.on('stream:intermediate', listener)
+    return () => ipcRenderer.removeListener('stream:intermediate', listener)
+  },
   onAllDone: (callback) => {
     const listener = (_event) => callback()
     ipcRenderer.on('stream:all-done', listener)

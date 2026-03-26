@@ -88,7 +88,7 @@ export default function InputBar({ disabled, onSend, agents, conversation }) {
         setAcIndex(prev => (prev - 1 + filteredAgents.length) % filteredAgents.length)
         return
       }
-      if (e.key === 'Enter' && !e.shiftKey) {
+      if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
         e.preventDefault()
         insertMention(filteredAgents[acIndex].name)
         return

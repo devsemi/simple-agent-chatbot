@@ -37,8 +37,13 @@
   /* inherits all appearance from .bubble */
 }
 
+.userRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
 .bubble.user {
-  align-self: flex-end;
   background: var(--user-bubble-bg);
   color: var(--user-bubble-text);
   border-radius: 18px 18px 4px 18px;
@@ -319,4 +324,21 @@
   background: var(--user-bubble-bg);
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* ── Tool uses list ────────────────────────────────────────── */
+
+.toolUsesList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.toolUseItem {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
 }

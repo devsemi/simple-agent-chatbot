@@ -22,8 +22,10 @@ export default function App() {
   // Per-agent streaming state
   const [streamingTexts, setStreamingTexts] = useState({})   // { [agentId]: string }
   const [searchStatuses, setSearchStatuses] = useState({})    // { [agentId]: 'searching'|'fetching'|null }
-  const [pendingAgentIds, setPendingAgentIds] = useState([])  // agents still streaming
+  const [pendingAgentIds, setPendingAgentIds] = useState([])  // agents currently streaming
+  const [finishedAgentIds, setFinishedAgentIds] = useState([]) // agents done streaming, awaiting disk reload
   const [streamErrors, setStreamErrors] = useState({})        // { [agentId]: string }
+  const [intermediateTexts, setIntermediateTexts] = useState({}) // { [agentId]: string } pre-tool text
 
   const [claudeFound, setClaudeFound] = useState(true)
   const [rateLimitBanner, setRateLimitBanner] = useState(null)
@@ -69,7 +71,9 @@ export default function App() {
     setStreamingTexts({})
     setSearchStatuses({})
     setPendingAgentIds([])
+    setFinishedAgentIds([])
     setStreamErrors({})
+    setIntermediateTexts({})
   }
 
   async function handleNew() {
@@ -188,7 +192,7 @@ export default function App() {
     // Build optimistic sentSystemPrompts for the inspector
     const sentSystemPrompts = {}
     for (const agent of targetAgents) {
-      const ctx = buildContextString(convSummary, convMessages, agent.name, agent.instruction)
+      const ctx = buildContextString(convSummary, convMessages, agent.name, agent.instruction, agent.id)
       sentSystemPrompts[agent.id] = INJECTION_GUARD + (ctx || '')
     }
 
@@ -211,10 +215,12 @@ export default function App() {
     // Register stream listeners
     const cleanup1 = window.api.onStreamChunk(({ agentId, text }) => {
       setSearchStatuses(prev => ({ ...prev, [agentId]: null }))
+      setIntermediateTexts(prev => ({ ...prev, [agentId]: null }))
       setStreamingTexts(prev => ({ ...prev, [agentId]: (prev[agentId] || '') + text }))
     })
     const cleanup2 = window.api.onStreamEnd(({ agentId }) => {
       setPendingAgentIds(prev => prev.filter(id => id !== agentId))
+      setFinishedAgentIds(prev => [...prev, agentId])
     })
     const cleanup3 = window.api.onStreamError(({ agentId, error }) => {
       setStreamErrors(prev => ({ ...prev, [agentId]: error }))
@@ -229,8 +235,11 @@ export default function App() {
       if (tool === 'WebSearch') setSearchStatuses(prev => ({ ...prev, [agentId]: 'searching' }))
       if (tool === 'WebFetch')  setSearchStatuses(prev => ({ ...prev, [agentId]: 'fetching' }))
     })
+    const cleanup7 = window.api.onIntermediateText(({ agentId, text }) => {
+      setIntermediateTexts(prev => ({ ...prev, [agentId]: text }))
+    })
     const cleanup6 = window.api.onAllDone(async () => {
-      cleanup1(); cleanup2(); cleanup3(); cleanup4(); cleanup5(); cleanup6()
+      cleanup1(); cleanup2(); cleanup3(); cleanup4(); cleanup5(); cleanup6(); cleanup7()
       setStreaming(false)
       resetStreamState()
       const conv = await window.api.loadConversation(convId)
@@ -292,7 +301,9 @@ export default function App() {
             streaming={streaming}
             searchStatuses={searchStatuses}
             pendingAgentIds={pendingAgentIds}
+            finishedAgentIds={finishedAgentIds}
             streamErrors={streamErrors}
+            intermediateTexts={intermediateTexts}
             agents={agents}
           />
           <InputBar
