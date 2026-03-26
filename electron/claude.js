@@ -31,7 +31,11 @@ function buildSystemPrompt(summary, history) {
   const recent = history && history.length > HISTORY_CAP ? history.slice(-HISTORY_CAP) : history
   if (recent && recent.length > 0) {
     const transcript = recent
-      .map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`)
+      .map(m => {
+        if (m.role === 'user') return `User: ${m.content}`
+        const label = m.agentName ? `[${m.agentName}]` : 'Assistant'
+        return `${label}: ${m.content}`
+      })
       .join('\n')
     parts.push(`Conversation so far:\n${transcript}`)
   }
@@ -151,7 +155,11 @@ function generateSummary(conversationId, messages, onSuccess) {
   }
 
   const formatted = messages
-    .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`)
+    .map((m) => {
+      if (m.role === 'user') return `User: ${m.content}`
+      const label = m.agentName ? `[${m.agentName}]` : 'Assistant'
+      return `${label}: ${m.content}`
+    })
     .join('\n')
 
   const prompt =
