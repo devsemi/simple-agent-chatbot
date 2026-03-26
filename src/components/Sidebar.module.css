@@ -115,11 +115,20 @@
   color: var(--text-muted);
 }
 
-/* ── Agent footer ──────────────────────────────────────────────── */
+/* ── Agent roster section ─────────────────────────────────── */
 
-.agentFooter {
+.agentSection {
   border-top: 1px solid var(--border);
-  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  max-height: 40%;
+}
+
+.agentSectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 6px;
 }
 
 .agentLabel {
@@ -127,7 +136,26 @@
   font-size: 9px;
   text-transform: uppercase;
   letter-spacing: 1px;
-  margin-bottom: 6px;
+}
+
+.addAgentBtn {
+  font-size: 11px;
+  padding: 2px 8px;
+  cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-secondary);
+}
+
+.addAgentBtn:hover {
+  background: var(--surface-hover);
+}
+
+.agentList {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 8px 8px;
 }
 
 .agentCard {
@@ -135,19 +163,18 @@
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  background: var(--surface-hover);
   border-radius: 8px;
   cursor: pointer;
   transition: background 150ms ease;
 }
 
 .agentCard:hover {
-  background: var(--border);
+  background: var(--surface-hover);
 }
 
 .agentAvatar {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--user-bubble-bg);
   display: flex;
@@ -172,11 +199,13 @@
 }
 
 .agentModel {
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: 10px;
+  flex-shrink: 0;
 }
 
-.agentGear {
+.agentEmpty {
+  padding: 12px 10px;
+  font-size: 12px;
   color: var(--text-muted);
-  flex-shrink: 0;
 }
