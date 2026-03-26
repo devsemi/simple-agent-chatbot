@@ -3,6 +3,7 @@
   border-top: 1px solid var(--border);
   padding: 14px 18px;
   background: var(--bg);
+  position: relative;
 }
 
 .row {
@@ -72,4 +73,71 @@
 /* New: hover brightening on active send button */
 .sendBtn.active:hover {
   filter: brightness(1.15);
+}
+
+/* ── @mention autocomplete ────────────────────────────────── */
+
+.autocomplete {
+  position: absolute;
+  bottom: 100%;
+  left: 18px;
+  right: 18px;
+  margin-bottom: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px;
+  z-index: 50;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.3);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.acItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.acItem:hover,
+.acActive {
+  background: var(--surface-hover);
+}
+
+.acAvatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--user-bubble-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.acAvatar svg {
+  width: 12px;
+  height: 12px;
+}
+
+.acName {
+  font-size: 13px;
+  color: var(--text-primary);
+  font-weight: 500;
+  flex: 1;
+}
+
+.acModel {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.mentionHint {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 4px 18px 0;
 }
