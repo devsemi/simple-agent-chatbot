@@ -46,6 +46,7 @@ The app has two processes that communicate via IPC:
 | `src/components/AgentEditorModal.module.css` | Agent editor modal styles |
 | `src/components/InputBar.jsx` | Textarea, Send, IME-safe Enter handling |
 | `src/components/InputBar.module.css` | Input pill styles; placeholder rules (moved from theme.css) |
+| `src/avatars.jsx` | Shared `AVATARS` array (key → SVG icon) used by AgentEditorModal and Sidebar |
 | `src/utils.js` | `buildContextString` — shared context helper for optimistic UI |
 | `src/theme.css` | CSS custom properties (palette, typography, scrollbars, code blocks) — no component styles |
 

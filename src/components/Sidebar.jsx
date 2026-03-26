@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import styles from './Sidebar.module.css'
+import AVATARS from '../avatars.jsx'
 
 export default function Sidebar({ conversations, selectedId, onSelect, onNew, onRename, onDelete, agent, onOpenAgentEditor }) {
   const [editingId, setEditingId] = useState(null)
@@ -91,10 +92,7 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
           <div className={styles.agentLabel}>AGENT</div>
           <div className={styles.agentCard} onClick={onOpenAgentEditor}>
             <div className={styles.agentAvatar}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="11" width="18" height="10" rx="2"/>
-                <circle cx="12" cy="5" r="3"/>
-              </svg>
+              {(AVATARS.find(a => a.key === agent.avatar) || AVATARS[0]).icon}
             </div>
             <div className={styles.agentInfo}>
               <div className={styles.agentName}>{agent.name}</div>
