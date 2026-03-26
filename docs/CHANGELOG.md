@@ -4,7 +4,48 @@ All notable changes to this project are documented here.
 
 ---
 
-## [Unreleased]
+## [0.3.0] — 2026-03-26
+
+Multi-agent conversations with per-agent context isolation.
+
+### Added
+
+- **Multi-agent conversations** — multiple agents can participate in a single conversation. Each agent has its own profile (name, model, instruction, avatar) stored in `~/.claude-chatbot/agents.json`. N subprocesses spawn in parallel (one per active agent).
+- **Agent profile editor** — modal for add/edit/delete agent profiles. Configures name (alphanumeric + underscore/hyphen, unique), instruction (personality), model (haiku/sonnet/opus), and avatar (predefined SVG icons). Soft-delete with `deletedAt` preserves past messages.
+- **@mention autocomplete** — typing `@` opens a popover listing available agents with fuzzy filtering. Tab or Enter to select, arrow keys to navigate, Escape to dismiss. Mentions route the message to the named agent(s).
+- **Per-agent streaming bubbles** — each agent's response streams into its own labeled bubble (avatar + name). Finished agents show their final text as static bubbles until disk reload (no flickering).
+- **Per-agent context isolation** — each agent's system prompt only includes its own prior responses and user messages targeted at it. Agents do not see other agents' responses or unrelated user messages.
+- **Intermediate text as status** — pre-tool text (e.g. "Let me search for that") from `assistant` events containing `tool_use` blocks is shown as muted status text (like "Thinking…"), not in the response bubble.
+- **Tool use tracking** — tool invocations (WebSearch, WebFetch) are recorded on assistant messages as a `toolUses` array and displayed as pill badges in the inspector's TOOLS USED section.
+- **TopBar agent status row** — avatars for each active agent below the conversation title, with [+] button to add agents to the conversation.
+- **Sidebar agent roster** — lists all non-deleted agents (avatar, name, model) with click-to-edit and [+] add button.
+- **"offline" badge** — soft-deleted agents' bubbles display an "offline" badge instead of the normal avatar indicator.
+- **Debug logging** — `npm run dev:electron-debug` enables color-coded terminal logs (cyan `[claude]`, magenta `[ipc]`) showing system prompts, stdin content, tool use events, and results. Driven by `DEBUG_CLAUDE=1` env var.
+- **Bubble alignment** — user message bubbles right-aligned; agent response bubbles left-aligned.
+
+### Changed
+
+- `@mentions` stripped from stdin before sending to CLI subprocess (routing handled by `targetAgentIds`).
+- `@mentions` stripped from user messages in history transcript sent to agents.
+- Inspector USER MESSAGE section now shows the triggering user message for assistant bubbles (not the assistant's own content).
+- Inspector supports agent selector tabs for user messages with multi-agent `sentSystemPrompts`.
+- `buildContextString` and `buildSystemPrompt` accept `agentId` for per-agent history filtering.
+- `stream:end` moves agents from `pendingAgentIds` to `finishedAgentIds` — streamed text stays visible until `stream:all-done` reloads from disk.
+- New IPC channels: `stream:intermediate` (pre-tool text), `stream:all-done` (all agents finished).
+- Conversation auto-naming strips `@mentions` from the first message.
+
+### Fixed
+
+- Flickering bubbles during parallel streaming — agent's bubble would vanish between `stream:end` and disk reload.
+- Inspector showing assistant's own response text in the USER MESSAGE section instead of the triggering user message.
+- Other agents' responses appearing in an agent's context (e.g. KK seeing ZZ's response).
+- User messages directed at other agents leaking into an agent's history context.
+
+---
+
+## [0.2.0] — 2026-03-25
+
+UI polish, web search, security hardening, and theming.
 
 ### Added
 
