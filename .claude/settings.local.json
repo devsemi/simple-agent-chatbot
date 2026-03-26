@@ -37,7 +37,12 @@
       "Bash(ps eww:*)",
       "Bash(grep -r \"\\\\.toFixed\\\\|formatTime\\\\|formatDuration\" /Users/macminim4/Claude-Project/simple-agent-chatbot/src --include=*.js --include=*.jsx)",
       "Bash(git:*)",
-      "Bash(npx markdownlint-cli:*)"
+      "Bash(npx markdownlint-cli:*)",
+      "Bash(/Users/macminim4/.claude/plugins/cache/claude-plugins-official/superpowers/5.0.5/scripts/start-server.sh --project-dir /Users/macminim4/Claude-Project/simple-agent-chatbot)",
+      "Bash(/Users/macminim4/.claude/plugins/cache/claude-plugins-official/superpowers/5.0.5/skills/brainstorming/scripts/start-server.sh --project-dir /Users/macminim4/Claude-Project/simple-agent-chatbot)",
+      "Bash(pkill -f \"electron .\")",
+      "Bash(npx markdownlint:*)",
+      "Bash(npx vite:*)"
     ]
   },
   "enabledPlugins": {
