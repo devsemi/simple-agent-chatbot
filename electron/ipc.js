@@ -9,6 +9,8 @@ function validateId(id) {
   if (!id || !UUID_RE.test(id)) throw new Error(`Invalid conversation id: ${id}`)
 }
 
+const MAX_AGENTS_PER_SEND = 5
+
 ipcMain.handle('conversations:list', () => storage.listConversations())
 
 ipcMain.handle('conversations:load', (_e, id) => { validateId(id); return storage.loadConversation(id) })
@@ -25,47 +27,73 @@ ipcMain.handle('conversations:delete', (_e, id) => {
   return storage.deleteConversation(id)
 })
 
-ipcMain.handle('conversations:send-message', async (event, id, userMessage, summary, history, agent) => {
+ipcMain.handle('conversations:send-message', async (event, id, userMessage, summary, history, agents) => {
   validateId(id)
   const win = BrowserWindow.fromWebContents(event.sender)
+  if (!win) return { ok: false, error: 'Window not found' }
 
-  // history is passed from the renderer (selected.messages before the new user message)
-  const sentSystemPrompt = buildFullSystemPrompt(summary, history || [], agent?.name, agent?.instruction)
-  storage.appendMessage(id, {
+  // agents is an array of { id, name, instruction, model, avatar }
+  // Enforce max agents cap
+  const targetAgents = (agents || []).slice(0, MAX_AGENTS_PER_SEND)
+  if (targetAgents.length === 0) {
+    return { ok: false, error: 'No agents targeted' }
+  }
+
+  // Build per-agent system prompts
+  const sentSystemPrompts = {}
+  for (const agent of targetAgents) {
+    sentSystemPrompts[agent.id] = buildFullSystemPrompt(
+      summary, history || [], agent.name, agent.instruction
+    )
+  }
+
+  // Save user message to disk (single write, before any subprocess)
+  await storage.appendMessage(id, {
     role: 'user',
     content: userMessage,
     timestamp: new Date().toISOString(),
-    sentSystemPrompt,
+    targetAgentIds: targetAgents.map(a => a.id),
+    sentSystemPrompts,
   })
 
-  try {
+  // Spawn parallel subprocesses — one per agent
+  const promises = targetAgents.map(agent => {
+    const agentId = agent.id
     const startTime = Date.now()
-    const result = await sendMessage(
+    const systemPrompt = sentSystemPrompts[agentId]
+
+    return sendMessage(
       userMessage,
       summary,
       history,
-      (chunk) => win.webContents.send('stream:chunk', chunk),
-      (info)  => win.webContents.send('stream:rate-limit', info),
-      (tool)  => win.webContents.send('stream:tool-start', tool),
-      agent?.model,
-      sentSystemPrompt
-    )
-    const duration_ms = Date.now() - startTime
-
-    // Append assistant message with authoritative result
-    storage.appendMessage(id, {
-      role: 'assistant',
-      content: result,
-      timestamp: new Date().toISOString(),
-      duration_ms,
+      (chunk) => win.webContents.send('stream:chunk', { agentId, text: chunk }),
+      (info)  => win.webContents.send('stream:rate-limit', { agentId, ...info }),
+      (tool)  => win.webContents.send('stream:tool-start', { agentId, tool }),
+      agent.model,
+      systemPrompt
+    ).then(async (result) => {
+      const duration_ms = Date.now() - startTime
+      await storage.appendMessage(id, {
+        role: 'assistant',
+        content: result,
+        timestamp: new Date().toISOString(),
+        duration_ms,
+        agentId,
+        agentName: agent.name,
+        agentAvatar: agent.avatar,
+        sentSystemPrompt: systemPrompt,
+      })
+      win.webContents.send('stream:end', { agentId, result })
+    }).catch((err) => {
+      win.webContents.send('stream:error', { agentId, error: err.message })
     })
+  })
 
-    win.webContents.send('stream:end', result)
-    return { ok: true, result }
-  } catch (err) {
-    win.webContents.send('stream:error', err.message)
-    return { ok: false, error: err.message }
-  }
+  // Wait for all agents to resolve (success or error), then signal all-done
+  await Promise.allSettled(promises)
+  win.webContents.send('stream:all-done')
+
+  return { ok: true }
 })
 
 ipcMain.handle('conversations:generate-summary', (_e, id, messages) => {
@@ -85,4 +113,8 @@ ipcMain.handle('agents:load', () => storage.loadAgents())
 ipcMain.handle('agents:save', (_e, data) => {
   storage.saveAgents(data)
   return { ok: true }
+})
+
+ipcMain.handle('agents:count-usage', (_e, agentId) => {
+  return { count: storage.countAgentUsage(agentId) }
 })
