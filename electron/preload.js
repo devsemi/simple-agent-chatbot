@@ -11,38 +11,44 @@ contextBridge.exposeInMainWorld('api', {
   // Agents
   loadAgents: () => ipcRenderer.invoke('agents:load'),
   saveAgents: (data) => ipcRenderer.invoke('agents:save', data),
+  countAgentUsage: (agentId) => ipcRenderer.invoke('agents:count-usage', agentId),
 
-  // Messaging
-  sendMessage: (id, message, summary, history, agent) =>
-    ipcRenderer.invoke('conversations:send-message', id, message, summary, history, agent),
+  // Messaging — agents is an array of { id, name, instruction, model, avatar }
+  sendMessage: (id, message, summary, history, agents) =>
+    ipcRenderer.invoke('conversations:send-message', id, message, summary, history, agents),
   generateSummary: (id, messages) =>
     ipcRenderer.invoke('conversations:generate-summary', id, messages),
 
-  // Streaming events from main → renderer
+  // Streaming events from main → renderer (all payloads are objects with agentId)
   onStreamChunk: (callback) => {
-    const listener = (_event, chunk) => callback(chunk)
+    const listener = (_event, data) => callback(data)
     ipcRenderer.on('stream:chunk', listener)
     return () => ipcRenderer.removeListener('stream:chunk', listener)
   },
   onStreamEnd: (callback) => {
-    const listener = (_event, result) => callback(result)
+    const listener = (_event, data) => callback(data)
     ipcRenderer.on('stream:end', listener)
     return () => ipcRenderer.removeListener('stream:end', listener)
   },
   onStreamError: (callback) => {
-    const listener = (_event, error) => callback(error)
+    const listener = (_event, data) => callback(data)
     ipcRenderer.on('stream:error', listener)
     return () => ipcRenderer.removeListener('stream:error', listener)
   },
   onRateLimit: (callback) => {
-    const listener = (_event, info) => callback(info)
+    const listener = (_event, data) => callback(data)
     ipcRenderer.on('stream:rate-limit', listener)
     return () => ipcRenderer.removeListener('stream:rate-limit', listener)
   },
   onToolStart: (callback) => {
-    const listener = (_event, tool) => callback(tool)
+    const listener = (_event, data) => callback(data)
     ipcRenderer.on('stream:tool-start', listener)
     return () => ipcRenderer.removeListener('stream:tool-start', listener)
+  },
+  onAllDone: (callback) => {
+    const listener = (_event) => callback()
+    ipcRenderer.on('stream:all-done', listener)
+    return () => ipcRenderer.removeListener('stream:all-done', listener)
   },
 
   // Claude CLI check
