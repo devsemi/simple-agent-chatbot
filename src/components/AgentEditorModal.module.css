@@ -204,3 +204,35 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ── Name validation ──────────────────────────────────────── */
+
+.inputError {
+  border-color: #e57373;
+}
+
+.nameError {
+  color: #e57373;
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+/* ── Delete button ────────────────────────────────────────── */
+
+.deleteBtn {
+  padding: 8px 16px;
+  background: none;
+  border: 1px solid #e57373;
+  border-radius: 8px;
+  color: #e57373;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.deleteBtn:hover {
+  background: rgba(229, 115, 115, 0.1);
+}
+
+.footerSpacer {
+  flex: 1;
+}

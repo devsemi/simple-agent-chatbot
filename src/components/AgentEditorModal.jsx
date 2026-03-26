@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import styles from './AgentEditorModal.module.css'
 import AVATARS from '../avatars.jsx'
+import { randomUUID } from '../idUtil.js'
 
 const MODELS = ['haiku', 'sonnet', 'opus']
+const NAME_RE = /^[\w-]+$/ // alphanumeric + underscore + hyphen, no spaces
 
-export default function AgentEditorModal({ agent, onSave, onClose }) {
-  const [name, setName] = useState(agent.name)
-  const [instruction, setInstruction] = useState(agent.instruction)
-  const [model, setModel] = useState(agent.model)
-  const [avatar, setAvatar] = useState(agent.avatar)
+export default function AgentEditorModal({ agent, existingNames, onSave, onDelete, onClose }) {
+  const isNew = !agent
+  const [name, setName] = useState(agent?.name || '')
+  const [instruction, setInstruction] = useState(agent?.instruction || '')
+  const [model, setModel] = useState(agent?.model || 'sonnet')
+  const [avatar, setAvatar] = useState(agent?.avatar || 'bot')
 
   const handleKeyDown = useCallback((e) => {
     if (e.key === 'Escape') onClose()
@@ -19,23 +22,39 @@ export default function AgentEditorModal({ agent, onSave, onClose }) {
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [handleKeyDown])
 
+  const trimmedName = name.trim()
+  const nameValid = trimmedName.length > 0 && NAME_RE.test(trimmedName)
+  const nameUnique = isNew
+    ? !existingNames.some(n => n.toLowerCase() === trimmedName.toLowerCase())
+    : !existingNames.some(n => n.toLowerCase() === trimmedName.toLowerCase() && n.toLowerCase() !== agent.name.toLowerCase())
+  const canSave = nameValid && nameUnique
+
+  let nameError = ''
+  if (trimmedName && !nameValid) nameError = 'Letters, numbers, _ and - only. No spaces.'
+  else if (trimmedName && !nameUnique) nameError = 'Name already taken.'
+
   function handleSave() {
-    const trimmed = name.trim()
-    if (!trimmed) return
+    if (!canSave) return
+    const base = agent || { id: randomUUID() }
     onSave({
-      ...agent,
-      name: trimmed.length > 40 ? trimmed.slice(0, 40) : trimmed,
+      ...base,
+      name: trimmedName.length > 40 ? trimmedName.slice(0, 40) : trimmedName,
       instruction,
       model,
       avatar,
     })
   }
 
+  function handleNameChange(e) {
+    // Strip spaces as they type
+    setName(e.target.value.replace(/\s/g, '').slice(0, 40))
+  }
+
   return (
     <div className={styles.overlay} onClick={onClose}>
       <div className={styles.modal} onClick={e => e.stopPropagation()}>
         <div className={styles.header}>
-          <div className={styles.title}>Edit Agent</div>
+          <div className={styles.title}>{isNew ? 'Add Agent' : 'Edit Agent'}</div>
           <button className={styles.closeBtn} onClick={onClose}>✕</button>
         </div>
 
@@ -58,11 +77,12 @@ export default function AgentEditorModal({ agent, onSave, onClose }) {
           <div>
             <div className={styles.label}>Name</div>
             <input
-              className={styles.input}
+              className={[styles.input, nameError && styles.inputError].filter(Boolean).join(' ')}
               value={name}
-              onChange={e => setName(e.target.value.slice(0, 40))}
-              placeholder="Agent name"
+              onChange={handleNameChange}
+              placeholder="AgentName"
             />
+            {nameError && <div className={styles.nameError}>{nameError}</div>}
           </div>
 
           <div>
@@ -92,8 +112,14 @@ export default function AgentEditorModal({ agent, onSave, onClose }) {
         </div>
 
         <div className={styles.footer}>
+          {onDelete && (
+            <button className={styles.deleteBtn} onClick={onDelete}>Delete</button>
+          )}
+          <div className={styles.footerSpacer} />
           <button className={styles.cancelBtn} onClick={onClose}>Cancel</button>
-          <button className={styles.saveBtn} onClick={handleSave} disabled={!name.trim()}>Save</button>
+          <button className={styles.saveBtn} onClick={handleSave} disabled={!canSave}>
+            {isNew ? 'Add' : 'Save'}
+          </button>
         </div>
       </div>
     </div>
