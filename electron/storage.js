@@ -109,8 +109,16 @@ function appendMessage(id, message) {
 
     // Set name from first user message if still default
     if (conv.name === 'New Conversation' && message.role === 'user') {
-      const raw = message.content.trim()
-      conv.name = raw.length > 60 ? raw.slice(0, 60) + '…' : raw
+      // Strip @mentions for a cleaner display name
+      const raw = message.content.replace(/(?<!\w)@\w[\w-]*/g, '').replace(/\s+/g, ' ').trim()
+      conv.name = raw.length > 60 ? raw.slice(0, 60) + '…' : (raw || 'New Conversation')
+    }
+
+    // Persist activeAgentIds from user message targets
+    if (message.role === 'user' && message.targetAgentIds) {
+      const existing = conv.activeAgentIds || []
+      const merged = [...new Set([...existing, ...message.targetAgentIds])]
+      conv.activeAgentIds = merged
     }
 
     writeConversation(conv)
