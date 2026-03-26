@@ -154,29 +154,28 @@ function countAgentUsage(agentId) {
   const index = readIndex()
   let count = 0
   for (const entry of index) {
-    try {
-      const conv = readConversation(entry.id)
-      if (conv.activeAgentIds && conv.activeAgentIds.includes(agentId)) {
-        count++
-      }
-    } catch { /* skip unreadable */ }
+    if (entry.activeAgentIds && entry.activeAgentIds.includes(agentId)) {
+      count++
+    }
   }
   return count
 }
 
 function saveSummary(id, summary) {
-  const conv = readConversation(id)
-  const now = new Date().toISOString()
-  conv.summary = summary
-  conv.updatedAt = now
-  writeConversation(conv)
+  return queueWrite(id, async () => {
+    const conv = readConversation(id)
+    const now = new Date().toISOString()
+    conv.summary = summary
+    conv.updatedAt = now
+    writeConversation(conv)
 
-  const index = readIndex()
-  const entry = index.find((e) => e.id === id)
-  if (entry) {
-    entry.updatedAt = now
-    writeIndex(index)
-  }
+    const index = readIndex()
+    const entry = index.find((e) => e.id === id)
+    if (entry) {
+      entry.updatedAt = now
+      writeIndex(index)
+    }
+  })
 }
 
 function getDefaultAgents() {

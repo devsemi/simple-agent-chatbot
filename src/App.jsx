@@ -156,6 +156,11 @@ export default function App() {
   const handleSend = useCallback(async (message, targetAgentIds) => {
     if (!selected || streaming) return
 
+    // Capture stable references before any async work
+    const convId = selected.id
+    const convSummary = selected.summary || ''
+    const convMessages = selected.messages
+
     // Resolve target agents from IDs
     const activeIds = selected.activeAgentIds || []
     // If targetAgentIds provided (from @mention parsing), use those. Otherwise all active agents.
@@ -183,7 +188,7 @@ export default function App() {
     // Build optimistic sentSystemPrompts for the inspector
     const sentSystemPrompts = {}
     for (const agent of targetAgents) {
-      const ctx = buildContextString(selected.summary || '', selected.messages, agent.name, agent.instruction)
+      const ctx = buildContextString(convSummary, convMessages, agent.name, agent.instruction)
       sentSystemPrompts[agent.id] = INJECTION_GUARD + (ctx || '')
     }
 
@@ -228,17 +233,17 @@ export default function App() {
       cleanup1(); cleanup2(); cleanup3(); cleanup4(); cleanup5(); cleanup6()
       setStreaming(false)
       resetStreamState()
-      const conv = await window.api.loadConversation(selected.id)
+      const conv = await window.api.loadConversation(convId)
       setSelected(conv)
       await loadList()
     })
 
     // Fire off the send — returns immediately after user message is saved
     await window.api.sendMessage(
-      selected.id,
+      convId,
       message,
-      selected.summary || '',
-      selected.messages,
+      convSummary,
+      convMessages,
       targetAgents.map(a => ({ id: a.id, name: a.name, instruction: a.instruction, model: a.model, avatar: a.avatar }))
     )
   }, [selected, streaming, agents])

@@ -32,6 +32,11 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
   const win = BrowserWindow.fromWebContents(event.sender)
   if (!win) return { ok: false, error: 'Window not found' }
 
+  // Guard against sending to a destroyed window during async streaming
+  const safeSend = (channel, data) => {
+    if (!win.isDestroyed()) win.webContents.send(channel, data)
+  }
+
   // agents is an array of { id, name, instruction, model, avatar }
   // Enforce max agents cap
   const targetAgents = (agents || []).slice(0, MAX_AGENTS_PER_SEND)
@@ -67,9 +72,9 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
       userMessage,
       summary,
       history,
-      (chunk) => win.webContents.send('stream:chunk', { agentId, text: chunk }),
-      (info)  => win.webContents.send('stream:rate-limit', { agentId, ...info }),
-      (tool)  => win.webContents.send('stream:tool-start', { agentId, tool }),
+      (chunk) => safeSend('stream:chunk', { agentId, text: chunk }),
+      (info)  => safeSend('stream:rate-limit', { agentId, ...info }),
+      (tool)  => safeSend('stream:tool-start', { agentId, tool }),
       agent.model,
       systemPrompt
     ).then(async (result) => {
@@ -84,17 +89,17 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
         agentAvatar: agent.avatar,
         sentSystemPrompt: systemPrompt,
       })
-      win.webContents.send('stream:end', { agentId, result })
+      safeSend('stream:end', { agentId, result })
     }).catch((err) => {
-      win.webContents.send('stream:error', { agentId, error: err.message })
+      safeSend('stream:error', { agentId, error: err.message })
     })
   })
 
   // Return immediately — don't block the IPC call on subprocess completion.
   // After all agents resolve, signal all-done to the renderer.
   Promise.allSettled(promises).then(() => {
-    win.webContents.send('stream:all-done')
-  })
+    safeSend('stream:all-done')
+  }).catch(() => {})
 
   return { ok: true }
 })
