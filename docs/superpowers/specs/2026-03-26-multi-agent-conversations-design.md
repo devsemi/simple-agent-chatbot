@@ -44,7 +44,9 @@ preserving conversation history and visual clarity.
 | Agent deletion | Soft-delete with `deletedAt` timestamp; messages preserved | History remains intact; UI shows ghost/grayed treatment |
 | Agent roster UI | Bottom section of sidebar (below conversations) | Conversations stay primary; agents always accessible |
 | Bubble layout | Stacked full-width bubbles, each with avatar + agent name | Group chat pattern; works with any number of agents |
-| Conversation indicators | Avatar stack on sidebar items; avatar row with status on top bar | Compact, visual, scannable |
+| Conversation indicators | Avatar stack on RIGHT side of sidebar items; avatar row with status on top bar | Compact, visual, scannable |
+| Conversation actions | "..." button next to title in top bar for rename/delete | Cleaner than inline hover actions on title |
+| Deleted agent terminology | Show "offline" badge, NOT strikethrough or "deleted" | Softer, implies recoverable state |
 | Autocomplete | Dropdown anchored to `@` cursor, fuzzy-filtered as user types | Standard mention UX (Slack/Discord/GitHub) |
 | Streaming scoping | IPC events include `agentId` to route chunks to correct bubble | Prevents cross-contamination of parallel streams |
 | File write serialization | Sequential save via main-process queue, not parallel writes | Prevents race condition on conversation JSON |
@@ -360,10 +362,10 @@ that agent, copied from the user message's map entry.
 ┌─────────────────────────┐
 │  + New                  │  ← conversations
 │  ┌─────────────────────┐│
-│  │ [QQ][YY] AI Agent..  ││  ← avatar stack + conversation name
+│  │ AI Agent Disc [QQ][YY]│  ← name + avatar stack on RIGHT
 │  └─────────────────────┘│
 │  ┌─────────────────────┐│
-│  │ [PP] Code Review     ││  ← single avatar + name
+│  │ Code Review     [PP] ││  ← name + single avatar on RIGHT
 │  └─────────────────────┘│
 │                         │
 │ ─── AGENTS ──────────── │  ← divider label
@@ -387,14 +389,15 @@ that agent, copied from the user message's map entry.
 
 ```
 ┌──────────────────────────────────────────────┐
-│  AI Agent Discussion       [QQ] [YY]  [+]   │
-│                            ▲     ▲     ▲     │
-│                          alive  alive  add   │
+│  AI Agent Discussion ...   [QQ] [YY]  [+]   │
+│                      ▲      ▲     ▲     ▲    │
+│                    menu   alive  alive  add   │
 └──────────────────────────────────────────────┘
 ```
 
+- "..." button next to title: opens menu for rename/delete conversation actions
 - Active agents: small avatar circles with colored background, name on hover tooltip
-- Deleted agents: grayed out avatar, "(deleted)" in tooltip
+- Offline agents: grayed/dimmed avatar, "offline" in tooltip
 - `[+]` button: opens dropdown of roster agents to add to this conversation's `activeAgentIds`
 - No top bar agents shown for legacy conversations (no `activeAgentIds`)
 
@@ -426,7 +429,7 @@ that agent, copied from the user message's map entry.
 ```
 
 - Each assistant bubble has avatar icon + agent name above it
-- Deleted agents: grayed avatar, muted name + "(deleted)" suffix
+- Offline agents: dimmed avatar, muted name + small "offline" badge pill next to name
 - Copy button unchanged (per bubble)
 - Streaming: placeholder bubbles for all targeted agents appear immediately in `targetAgentIds` order (deterministic). Each bubble streams independently.
 - Error state: if an agent's subprocess errors, its bubble shows red error text instead of content
@@ -459,10 +462,10 @@ that agent, copied from the user message's map entry.
 | Rule | Application |
 | --- | --- |
 | `touch-target-size` | Agent cards, avatar circles, autocomplete items all >= 44px hit area |
-| `state-clarity` | Alive vs deleted agents visually distinct: colored vs grayed + "(deleted)" label |
+| `state-clarity` | Alive vs offline agents visually distinct: colored vs dimmed + "offline" badge pill |
 | `loading-states` | Each agent bubble shows its own streaming indicator independently |
 | `empty-states` | Agent roster: "Create your first agent"; empty conv: "@mention to start" |
-| `color-not-only` | Deleted state uses gray + label, not color alone |
+| `color-not-only` | Offline state uses dimmed avatar + "offline" badge pill, not color alone |
 | `progressive-disclosure` | Autocomplete only on `@`; agent details only on click |
 | `nav-state-active` | Active conversation agents highlighted in top bar |
 | `confirmation-dialogs` | Agent deletion warns about conversation count |
@@ -518,7 +521,7 @@ Spike script: `docs/superpowers/spikes/parallel-subprocess-test.js`
 2. Start new conversation: `@QQ @YY what's new in AI?` — verify both respond in parallel with labeled bubbles
 3. Follow up with no mention: `tell me more` — verify both respond again
 4. Follow up with `@QQ elaborate on skills` — verify only QQ responds
-5. Delete YY — verify: roster removes YY; sidebar shows grayed avatar; topbar shows grayed avatar; YY's past bubbles show "(deleted)" label; autocomplete excludes YY
+5. Delete YY — verify: roster removes YY; sidebar shows dimmed avatar; topbar shows dimmed avatar; YY's past bubbles show "offline" badge pill; autocomplete excludes YY
 6. Verify `@` autocomplete: typing `@` shows all agents; typing `@Q` filters to QQ; arrow keys + Enter selects; Escape dismisses
 7. Open old (pre-feature) conversations — verify they render without errors (no avatar labels)
 8. Inspector modal: click user bubble → shows per-agent system prompt selector; click assistant bubble → shows that agent's prompt
