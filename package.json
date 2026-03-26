@@ -14,14 +14,14 @@
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
-    "@vitejs/plugin-react": "^6.0.1",
-    "electron": "^33.4.11",
-    "vite": "^8.0.1"
+    "@vitejs/plugin-react": "6.0.1",
+    "electron": "33.4.11",
+    "vite": "8.0.1"
   },
   "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1"
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1"
   }
 }
