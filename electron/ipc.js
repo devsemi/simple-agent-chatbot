@@ -9,6 +9,7 @@ const {
   deduplicatePinsAndRefs,
   estimateTokens,
 } = require('./discussion')
+const { parseMentions } = require('./mentionParser')
 
 const DEBUG = !!process.env.DEBUG_CLAUDE
 function debugLog(...args) {
@@ -61,9 +62,6 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
   }
 
   // ── Discussion injection ──────────────────────────────
-  // Parse the user message for reference mentions, /recap, and routing
-  // (parseMentions is ESM, so we use dynamic import)
-  const { parseMentions } = await import('../src/mentionParser.js')
   const allAgentRoster = await storage.loadAgents().then(d => d.agents || [])
   const parsed = parseMentions(userMessage, allAgentRoster)
 
