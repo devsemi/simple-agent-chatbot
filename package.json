@@ -7,7 +7,9 @@
     "dev:renderer": "vite",
     "dev:electron": "NODE_ENV=development electron electron/main.js",
     "dev:electron-debug": "NODE_ENV=development DEBUG_CLAUDE=1 electron electron/main.js",
-    "build": "vite build"
+    "build": "vite build",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "keywords": [],
   "author": "",
@@ -16,7 +18,8 @@
   "devDependencies": {
     "@vitejs/plugin-react": "6.0.1",
     "electron": "33.4.11",
-    "vite": "8.0.1"
+    "vite": "8.0.1",
+    "vitest": "^4.1.2"
   },
   "dependencies": {
     "react": "18.3.1",
