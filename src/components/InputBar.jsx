@@ -3,6 +3,10 @@ import styles from './InputBar.module.css'
 import { parseMentions, hasValidMention } from '../mentionParser.js'
 import AVATARS from '../avatars.jsx'
 
+const COMMANDS = [
+  { name: 'recap', description: 'Inject discussion context from other agents' },
+]
+
 export default function InputBar({ disabled, onSend, agents, conversation, pinnedCount, onClearPins }) {
   const [value, setValue] = useState('')
   const composing = useRef(false)
@@ -16,10 +20,6 @@ export default function InputBar({ disabled, onSend, agents, conversation, pinne
   const liveAgents = agents || []
   const hasActiveAgents = (conversation?.activeAgentIds || []).length > 0
   const isNewConversation = !hasActiveAgents
-
-  const COMMANDS = [
-    { name: 'recap', description: 'Inject discussion context from other agents' },
-  ]
 
   // Command autocomplete state
   const [cmdOpen, setCmdOpen] = useState(false)

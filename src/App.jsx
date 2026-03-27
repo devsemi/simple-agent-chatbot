@@ -209,7 +209,11 @@ export default function App() {
     resetStreamState()
     setPendingAgentIds(targetAgents.map(a => a.id))
 
-    // Build optimistic sentSystemPrompts for the inspector
+    // Build optimistic sentSystemPrompts for the inspector.
+    // Note: discussionContent is omitted here because building it requires the full
+    // discussion pipeline (cross-ref resolution, token budget, etc.) which runs in the
+    // main process. The authoritative prompt (with discussion content) replaces this
+    // after stream:all-done reloads from disk.
     const sentSystemPrompts = {}
     for (const agent of targetAgents) {
       const ctx = buildContextString(convSummary, convMessages, agent.name, agent.instruction, agent.id)
