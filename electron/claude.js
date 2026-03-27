@@ -76,10 +76,13 @@ function buildSystemPrompt(summary, history, agentName, agentId) {
   return parts.join('\n\n')
 }
 
-function buildFullSystemPrompt(summary, history, agentName, agentInstruction, agentId) {
+function buildFullSystemPrompt(summary, history, agentName, agentInstruction, agentId, discussionContent) {
   let prompt = INJECTION_GUARD
   if (agentInstruction) {
     prompt += `<agent-instruction>\nYou are ${agentName}.\n${agentInstruction}\n</agent-instruction>\n\n`
+  }
+  if (discussionContent) {
+    prompt += discussionContent + '\n\n'
   }
   const contextPrompt = buildSystemPrompt(summary, history, agentName, agentId)
   if (contextPrompt) prompt += contextPrompt
@@ -249,4 +252,51 @@ function generateSummary(conversationId, messages, onSuccess) {
   })
 }
 
-module.exports = { resolveCLI, buildSystemPrompt, buildFullSystemPrompt, sendMessage, generateSummary }
+/**
+ * Generate a structured discussion summary using haiku.
+ * Returns a promise that resolves with the summary string, or null on failure/timeout.
+ */
+function generateDiscussionSummary(discussionText) {
+  return new Promise((resolve) => {
+    const cli = resolveCLI()
+    if (!cli) return resolve(null)
+
+    const prompt =
+      'Summarize this multi-agent discussion in 3-5 sentences. ' +
+      'Focus on: key arguments, points of agreement, unresolved disagreements. ' +
+      'Use format: "Round N: Agent proposed X. Agent raised Y." Be concise.\n\n' +
+      discussionText
+
+    const args = ['-p', '--output-format', 'json', '--model', 'haiku', '--tools', '', '--disable-slash-commands', '--setting-sources', 'project,local']
+    const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'], cwd: HOME })
+
+    const timeout = setTimeout(() => {
+      proc.kill()
+      resolve(null)
+    }, 10000)
+
+    proc.stdin.write(prompt)
+    proc.stdin.end()
+
+    let output = ''
+    proc.stdout.setEncoding('utf8')
+    proc.stdout.on('data', (d) => { output += d })
+
+    proc.on('close', () => {
+      clearTimeout(timeout)
+      try {
+        const parsed = JSON.parse(output)
+        resolve(parsed.result || null)
+      } catch {
+        resolve(null)
+      }
+    })
+
+    proc.on('error', () => {
+      clearTimeout(timeout)
+      resolve(null)
+    })
+  })
+}
+
+module.exports = { resolveCLI, buildSystemPrompt, buildFullSystemPrompt, sendMessage, generateSummary, generateDiscussionSummary }
