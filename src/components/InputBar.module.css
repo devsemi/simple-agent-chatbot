@@ -141,3 +141,18 @@
   color: var(--text-muted);
   padding: 4px 18px 0;
 }
+
+/* ── /command autocomplete ───────────────────────────────────── */
+
+.cmdSlash {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.cmdDesc {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-left: auto;
+}

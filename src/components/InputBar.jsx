@@ -3,7 +3,7 @@ import styles from './InputBar.module.css'
 import { parseMentions, hasValidMention } from '../mentionParser.js'
 import AVATARS from '../avatars.jsx'
 
-export default function InputBar({ disabled, onSend, agents, conversation }) {
+export default function InputBar({ disabled, onSend, agents, conversation, pinnedCount, onClearPins }) {
   const [value, setValue] = useState('')
   const composing = useRef(false)
   const textareaRef = useRef(null)
@@ -16,6 +16,25 @@ export default function InputBar({ disabled, onSend, agents, conversation }) {
   const liveAgents = agents || []
   const hasActiveAgents = (conversation?.activeAgentIds || []).length > 0
   const isNewConversation = !hasActiveAgents
+
+  const COMMANDS = [
+    { name: 'recap', description: 'Inject discussion context from other agents' },
+  ]
+
+  // Command autocomplete state
+  const [cmdOpen, setCmdOpen] = useState(false)
+  const [cmdIndex, setCmdIndex] = useState(0)
+  const [cmdQuery, setCmdQuery] = useState('')
+
+  const filteredCommands = useMemo(() => {
+    if (!cmdOpen) return []
+    const q = cmdQuery.toLowerCase()
+    return COMMANDS.filter(c => c.name.toLowerCase().includes(q))
+  }, [cmdOpen, cmdQuery])
+
+  useEffect(() => {
+    if (filteredCommands.length === 0 && cmdOpen) setCmdOpen(false)
+  }, [filteredCommands, cmdOpen])
 
   // Fuzzy-filter agents based on query after @
   const filteredAgents = useMemo(() => {
@@ -38,6 +57,15 @@ export default function InputBar({ disabled, onSend, agents, conversation }) {
     return { mentioning: false, query: '', startIndex: -1 }
   }
 
+  function detectCommandContext(text, cursorPos) {
+    const before = text.slice(0, cursorPos)
+    const match = before.match(/(?:^|\s)\/([\w]*)$/)
+    if (match) {
+      return { commanding: true, query: match[1], startIndex: match.index + (before[match.index] === '/' ? 0 : 1) }
+    }
+    return { commanding: false, query: '', startIndex: -1 }
+  }
+
   function handleChange(e) {
     const newValue = e.target.value
     setValue(newValue)
@@ -48,8 +76,18 @@ export default function InputBar({ disabled, onSend, agents, conversation }) {
       setAcQuery(query)
       setAcOpen(true)
       setAcIndex(0)
+      setCmdOpen(false)
     } else {
       setAcOpen(false)
+      // Check for /command context
+      const cmdCtx = detectCommandContext(newValue, cursorPos)
+      if (cmdCtx.commanding) {
+        setCmdQuery(cmdCtx.query)
+        setCmdOpen(true)
+        setCmdIndex(0)
+      } else {
+        setCmdOpen(false)
+      }
     }
   }
 
@@ -76,7 +114,53 @@ export default function InputBar({ disabled, onSend, agents, conversation }) {
     }, 0)
   }
 
+  function insertCommand(commandName) {
+    const textarea = textareaRef.current
+    if (!textarea) return
+
+    const cursorPos = textarea.selectionStart
+    const before = value.slice(0, cursorPos)
+    const after = value.slice(cursorPos)
+
+    const match = before.match(/(?:^|\s)\/([\w]*)$/)
+    if (!match) return
+
+    const start = match.index + (before[match.index] === '/' ? 0 : 1)
+    const newValue = value.slice(0, start) + `/${commandName} ` + after
+    setValue(newValue)
+    setCmdOpen(false)
+
+    setTimeout(() => {
+      textarea.focus()
+      const newCursor = start + commandName.length + 2
+      textarea.setSelectionRange(newCursor, newCursor)
+    }, 0)
+  }
+
   function handleKeyDown(e) {
+    if (cmdOpen && filteredCommands.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setCmdIndex(prev => (prev + 1) % filteredCommands.length)
+        return
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setCmdIndex(prev => (prev - 1 + filteredCommands.length) % filteredCommands.length)
+        return
+      }
+      if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
+        e.preventDefault()
+        insertCommand(filteredCommands[cmdIndex].name)
+        return
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setCmdOpen(false)
+        return
+      }
+    }
+
     if (acOpen && filteredAgents.length > 0) {
       if (e.key === 'ArrowDown') {
         e.preventDefault()
@@ -116,6 +200,7 @@ export default function InputBar({ disabled, onSend, agents, conversation }) {
 
     setValue('')
     setAcOpen(false)
+    setCmdOpen(false)
     onSend(trimmed, targetAgentIds)
   }
 
@@ -148,6 +233,24 @@ export default function InputBar({ disabled, onSend, agents, conversation }) {
                 </div>
                 <span className={styles.acName}>{agent.name}</span>
                 <span className={styles.acModel}>{agent.model}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* /command autocomplete dropdown */}
+        {cmdOpen && filteredCommands.length > 0 && (
+          <div className={styles.autocomplete}>
+            {filteredCommands.map((cmd, i) => (
+              <div
+                key={cmd.name}
+                className={[styles.acItem, i === cmdIndex && styles.acActive].filter(Boolean).join(' ')}
+                onMouseDown={(e) => { e.preventDefault(); insertCommand(cmd.name) }}
+                onMouseEnter={() => setCmdIndex(i)}
+              >
+                <span className={styles.cmdSlash}>/</span>
+                <span className={styles.acName}>{cmd.name}</span>
+                <span className={styles.cmdDesc}>{cmd.description}</span>
               </div>
             ))}
           </div>
