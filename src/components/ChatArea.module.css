@@ -342,3 +342,50 @@
   border: 1px solid var(--border);
   color: var(--text-secondary);
 }
+
+/* ── Pin button ───────────────────────────────────────────────── */
+
+.pinBtn {
+  position: absolute;
+  top: 8px;
+  right: 36px;
+  opacity: 0;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px;
+  cursor: pointer;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 150ms ease, color 150ms ease;
+  z-index: 1;
+}
+
+.bubble:hover .pinBtn {
+  opacity: 1;
+}
+
+.pinBtn:hover {
+  color: var(--text-secondary);
+}
+
+.pinBtn.pinActive {
+  opacity: 1;
+  color: var(--accent);
+}
+
+/* ── Pinned bubble indicator ──────────────────────────────────── */
+
+.pinned {
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+
+.pinnedBadge {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+}

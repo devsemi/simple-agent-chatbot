@@ -217,6 +217,16 @@ export default function InputBar({ disabled, onSend, agents, conversation, pinne
 
   return (
     <div className={styles.root}>
+      {pinnedCount > 0 && (
+        <div className={styles.pinBadge}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 17v5" />
+            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V5a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v5.76z" />
+          </svg>
+          <span>{pinnedCount} pinned</span>
+          <button className={styles.pinClearBtn} onClick={onClearPins} title="Clear all pins">&times;</button>
+        </div>
+      )}
       <div className={styles.row}>
         {/* Autocomplete dropdown */}
         {acOpen && filteredAgents.length > 0 && (

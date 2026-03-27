@@ -156,3 +156,33 @@
   color: var(--text-muted);
   margin-left: auto;
 }
+
+/* ── Pin count badge ─────────────────────────────────────────── */
+
+.pinBadge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
+  border-radius: 16px;
+  width: fit-content;
+}
+
+.pinClearBtn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+}
+
+.pinClearBtn:hover {
+  color: var(--text-primary);
+}

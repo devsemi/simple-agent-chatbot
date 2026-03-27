@@ -26,6 +26,7 @@ export default function App() {
   const [finishedAgentIds, setFinishedAgentIds] = useState([]) // agents done streaming, awaiting disk reload
   const [streamErrors, setStreamErrors] = useState({})        // { [agentId]: string }
   const [intermediateTexts, setIntermediateTexts] = useState({}) // { [agentId]: string } pre-tool text
+  const [pinnedMessages, setPinnedMessages] = useState([])
 
   const [claudeFound, setClaudeFound] = useState(true)
   const [rateLimitBanner, setRateLimitBanner] = useState(null)
@@ -74,6 +75,25 @@ export default function App() {
     setFinishedAgentIds([])
     setStreamErrors({})
     setIntermediateTexts({})
+  }
+
+  function handleTogglePin(msg, msgIndex) {
+    setPinnedMessages(prev => {
+      const exists = prev.findIndex(p => p.messageIndex === msgIndex)
+      if (exists !== -1) {
+        return prev.filter((_, i) => i !== exists)
+      }
+      return [...prev, {
+        agentId: msg.agentId,
+        agentName: msg.agentName,
+        content: msg.content,
+        messageIndex: msgIndex,
+      }]
+    })
+  }
+
+  function handleClearPins() {
+    setPinnedMessages([])
   }
 
   async function handleNew() {
@@ -253,9 +273,13 @@ export default function App() {
       message,
       convSummary,
       convMessages,
-      targetAgents.map(a => ({ id: a.id, name: a.name, instruction: a.instruction, model: a.model, avatar: a.avatar }))
+      targetAgents.map(a => ({ id: a.id, name: a.name, instruction: a.instruction, model: a.model, avatar: a.avatar })),
+      pinnedMessages
     )
-  }, [selected, streaming, agents])
+
+    // Clear pins after sending
+    setPinnedMessages([])
+  }, [selected, streaming, agents, pinnedMessages])
 
   if (!claudeFound) {
     return (
@@ -305,12 +329,16 @@ export default function App() {
             streamErrors={streamErrors}
             intermediateTexts={intermediateTexts}
             agents={agents}
+            pinnedMessages={pinnedMessages}
+            onTogglePin={handleTogglePin}
           />
           <InputBar
             disabled={!selected || streaming}
             onSend={handleSend}
             agents={liveAgents}
             conversation={selected}
+            pinnedCount={pinnedMessages.length}
+            onClearPins={handleClearPins}
           />
         </div>
       </div>

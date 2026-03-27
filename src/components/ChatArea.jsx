@@ -59,7 +59,7 @@ function parseSystemPrompt(raw) {
   return { preamble, runs }
 }
 
-export default function ChatArea({ conversation, streamingTexts, streaming, searchStatuses, pendingAgentIds, finishedAgentIds, streamErrors, intermediateTexts, agents }) {
+export default function ChatArea({ conversation, streamingTexts, streaming, searchStatuses, pendingAgentIds, finishedAgentIds, streamErrors, intermediateTexts, agents, pinnedMessages, onTogglePin }) {
   const bottomRef = useRef(null)
   const [inspecting, setInspecting] = useState(null)
   const [inspectAgentId, setInspectAgentId] = useState(null)
@@ -143,6 +143,8 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
         const isInspectable = msg.role === 'assistant' ||
           (msg.role === 'user' && (msg.sentSystemPrompts || msg.sentSystemPrompt || msg.sentContext))
         const msgId = msg.timestamp || i
+        const isPinned = msg.role === 'assistant' && (pinnedMessages || []).some(p => p.messageIndex === i)
+        const canPin = msg.role === 'assistant' && !(pendingAgentIds || []).includes(msg.agentId)
 
         return (
           <div key={msgId} className={msg.role === 'user' ? styles.userRow : undefined}>
@@ -153,6 +155,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
                 </div>
                 <span className={styles.agentBubbleName}>{agentInfo.name}</span>
                 {agentInfo.isOffline && <span className={styles.offlineBadge}>offline</span>}
+                {isPinned && <span className={styles.pinnedBadge}>PINNED</span>}
               </div>
             )}
 
@@ -162,11 +165,24 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
                 styles.bubble,
                 styles[msg.role],
                 isInspectable && styles.inspectable,
+                isPinned && styles.pinned,
               ].filter(Boolean).join(' ')}
             >
               {msg.role === 'user'
                 ? msg.content
                 : <>
+                    {canPin && (
+                      <button
+                        className={[styles.pinBtn, isPinned && styles.pinActive].filter(Boolean).join(' ')}
+                        onClick={(e) => { e.stopPropagation(); onTogglePin(msg, i) }}
+                        title={isPinned ? 'Unpin' : 'Pin for context'}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill={isPinned ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M12 17v5" />
+                          <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V5a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v5.76z" />
+                        </svg>
+                      </button>
+                    )}
                     <button
                       className={styles.copyBtn}
                       onClick={(e) => handleCopy(e, msg, msgId)}
