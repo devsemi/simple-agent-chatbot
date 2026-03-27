@@ -62,7 +62,7 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
   }
 
   // ── Discussion injection ──────────────────────────────
-  const allAgentRoster = await storage.loadAgents().then(d => d.agents || [])
+  const allAgentRoster = (storage.loadAgents().agents || [])
   const parsed = parseMentions(userMessage, allAgentRoster)
 
   // Resolve cross-references (search full history, not capped)
