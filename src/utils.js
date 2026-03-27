@@ -1,7 +1,10 @@
-export function buildContextString(summary, history, agentName, agentInstruction, agentId) {
+export function buildContextString(summary, history, agentName, agentInstruction, agentId, discussionContent) {
   const parts = []
   if (agentInstruction) {
     parts.push(`<agent-instruction>\nYou are ${agentName}.\n${agentInstruction}\n</agent-instruction>`)
+  }
+  if (discussionContent) {
+    parts.push(discussionContent)
   }
   if (summary) parts.push(`Summarized history: ${summary}`)
   if (history.length > 0) {
