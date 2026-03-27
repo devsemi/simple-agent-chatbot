@@ -1,6 +1,14 @@
 const { ipcMain, BrowserWindow } = require('electron')
 const storage = require('./storage')
-const { resolveCLI, buildFullSystemPrompt, sendMessage, generateSummary } = require('./claude')
+const { resolveCLI, buildFullSystemPrompt, sendMessage, generateSummary, generateDiscussionSummary } = require('./claude')
+const {
+  resolveCrossReferences,
+  buildRecapContent,
+  enforceTokenBudget,
+  formatDiscussionInjection,
+  deduplicatePinsAndRefs,
+  estimateTokens,
+} = require('./discussion')
 
 const DEBUG = !!process.env.DEBUG_CLAUDE
 function debugLog(...args) {
@@ -34,7 +42,7 @@ ipcMain.handle('conversations:delete', (_e, id) => {
   return storage.deleteConversation(id)
 })
 
-ipcMain.handle('conversations:send-message', async (event, id, userMessage, summary, history, agents) => {
+ipcMain.handle('conversations:send-message', async (event, id, userMessage, summary, history, agents, pinnedMessages) => {
   validateId(id)
   const win = BrowserWindow.fromWebContents(event.sender)
   if (!win) return { ok: false, error: 'Window not found' }
@@ -52,11 +60,93 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
     return { ok: false, error: 'No agents targeted' }
   }
 
-  // Build per-agent system prompts
+  // ── Discussion injection ──────────────────────────────
+  // Parse the user message for reference mentions, /recap, and routing
+  // (parseMentions is ESM, so we use dynamic import)
+  const { parseMentions } = await import('../src/mentionParser.js')
+  const allAgentRoster = await storage.loadAgents().then(d => d.agents || [])
+  const parsed = parseMentions(userMessage, allAgentRoster)
+
+  // Resolve cross-references (search full history, not capped)
+  const fullMessages = history || []
+  const crossRefResult = resolveCrossReferences(
+    parsed.referencedAgentIds,
+    fullMessages,
+    allAgentRoster
+  )
+
+  // Build per-agent discussion content
+  const perAgentDiscussion = {}
+  for (const agent of targetAgents) {
+    let pins = (pinnedMessages || []).map(p => ({
+      agentId: p.agentId,
+      agentName: p.agentName,
+      content: p.content,
+      isOffline: !!allAgentRoster.find(a => a.id === p.agentId)?.deletedAt,
+    }))
+
+    let refs = crossRefResult.resolved
+
+    // Deduplicate pins vs refs
+    const deduped = deduplicatePinsAndRefs(pins, refs)
+    pins = deduped.pins
+    refs = deduped.refs
+
+    // Build recap content if /recap or agent is new to the conversation
+    let recap = []
+    const agentHasHistory = fullMessages.some(m => m.role === 'assistant' && m.agentId === agent.id)
+    const crossAgentDiscussionExists = fullMessages.some(m =>
+      m.role === 'assistant' && m.agentId !== agent.id
+    )
+
+    if (parsed.hasRecap || (!agentHasHistory && crossAgentDiscussionExists)) {
+      const HISTORY_CAP = 20
+      const recentMessages = fullMessages.length > HISTORY_CAP
+        ? fullMessages.slice(-HISTORY_CAP)
+        : fullMessages
+      recap = buildRecapContent(agent.id, recentMessages, allAgentRoster)
+    }
+
+    // Enforce token budget
+    const budget = enforceTokenBudget({ pins, refs, recap })
+
+    // If recap needs summarization, attempt async haiku summary
+    let recapSummary = null
+    if (budget.needsSummarization) {
+      const recapText = recap.map(r => `[${r.agentName}]: ${r.content}`).join('\n')
+      recapSummary = await generateDiscussionSummary(recapText)
+      // If summary generation failed, budget.recapBlocks has truncated fallback
+    }
+
+    // Build not-found notes for stdin
+    let stdinAppend = ''
+    for (const name of crossRefResult.notFound) {
+      stdinAppend += ` (Note: ${name} has not responded in this conversation.)`
+    }
+
+    // Check if this specific agent was self-referenced (target == reference in original text)
+    const selfRefRegex = new RegExp(`(?<!\\w)@${agent.name}'s`, 'i')
+    if (selfRefRegex.test(userMessage) && parsed.targetAgentIds.includes(agent.id)) {
+      stdinAppend += ' (Referring to your most recent response above)'
+    }
+
+    const discussionContent = formatDiscussionInjection({
+      pinnedBlocks: budget.pinnedBlocks,
+      refBlocks: budget.refBlocks,
+      recapBlocks: budget.recapBlocks,
+      recapSummary,
+    })
+
+    perAgentDiscussion[agent.id] = { discussionContent, stdinAppend }
+  }
+
+  // Build per-agent system prompts (now with discussion injection)
   const sentSystemPrompts = {}
   for (const agent of targetAgents) {
+    const disc = perAgentDiscussion[agent.id]
     sentSystemPrompts[agent.id] = buildFullSystemPrompt(
-      summary, history || [], agent.name, agent.instruction, agent.id
+      summary, history || [], agent.name, agent.instruction, agent.id,
+      disc?.discussionContent || undefined
     )
   }
 
@@ -69,8 +159,8 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
     sentSystemPrompts,
   })
 
-  // Strip @mentions from user message for stdin (routing is already handled)
-  const stdinMessage = userMessage.replace(/(?<!\w)@\w[\w-]*/g, '').replace(/\s+/g, ' ').trim()
+  // Use parsed stdinText (routing stripped, refs → bare names, /commands stripped)
+  const baseStdinMessage = parsed.stdinText
 
   // Spawn parallel subprocesses — fire-and-forget pattern.
   // Return immediately so the renderer's await resolves; results arrive via stream:* events.
@@ -80,8 +170,11 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
     const systemPrompt = sentSystemPrompts[agentId]
     const toolUses = []
 
+    const disc = perAgentDiscussion[agentId]
+    const agentStdin = baseStdinMessage + (disc?.stdinAppend || '')
+
     return sendMessage(
-      stdinMessage,
+      agentStdin,
       summary,
       history,
       (chunk) => safeSend('stream:chunk', { agentId, text: chunk }),
