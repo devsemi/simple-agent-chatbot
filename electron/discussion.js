@@ -126,7 +126,22 @@ function enforceTokenBudget({ pins, refs, recap }) {
  * Format all discussion injection content into a single string for the system prompt.
  */
 function formatDiscussionInjection({ pinnedBlocks, refBlocks, recapBlocks, recapSummary }) {
-  const parts = []
+  const hasPins = pinnedBlocks.length > 0
+  const hasRefs = refBlocks.length > 0
+  const hasRecap = recapSummary || recapBlocks.length > 0
+
+  if (!hasPins && !hasRefs && !hasRecap) return ''
+
+  // Build preamble explaining what the blocks mean
+  const instructions = [
+    'The following are responses from other agents in this multi-agent conversation.',
+  ]
+  if (hasPins) instructions.push('- Pinned responses: The user selected these as important context for you to consider.')
+  if (hasRefs) instructions.push('- Referenced responses: The user is asking you to directly engage with, evaluate, or respond to this content.')
+  if (hasRecap) instructions.push('- Recap: Responses from other agents you haven\'t seen yet, to help you catch up on the discussion.')
+  instructions.push('Use this context to inform your response.')
+
+  const parts = [instructions.join('\n')]
 
   for (const pin of pinnedBlocks) {
     const offlineLabel = pin.isOffline ? ' (offline)' : ''
@@ -144,7 +159,7 @@ function formatDiscussionInjection({ pinnedBlocks, refBlocks, recapBlocks, recap
     parts.push(`<recap>\n${recapBody}\n</recap>`)
   }
 
-  return parts.join('\n\n')
+  return '<discussion-context>\n' + parts.join('\n\n') + '\n</discussion-context>'
 }
 
 /**
