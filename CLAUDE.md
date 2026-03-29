@@ -43,14 +43,13 @@ The app has two processes that communicate via IPC:
 | `src/components/Sidebar.module.css` | Sidebar styles; hover/focus enhancements via `:hover`; editing guard via `.item.editing:hover .actions` |
 | `src/components/TopBar.jsx` | Conversation title with '...' actions menu (rename/delete), agent avatar row, [+] add-agent dropdown |
 | `src/components/TopBar.module.css` | TopBar styles |
-| `src/components/ChatArea.jsx` | Message history + streaming display (react-markdown), agent-labeled bubbles, per-agent streaming, inspector modal with agent tabs, copy button and reply button on assistant bubbles |
-| `src/components/ChatArea.module.css` | Bubble variants, streaming/inspectable states, inspector modal styles, copy button styles, reply button styles |
+| `src/components/ChatArea.jsx` | Message history + streaming display (react-markdown), agent-labeled bubbles, per-agent streaming, copy button and reply button on assistant bubbles |
+| `src/components/ChatArea.module.css` | Bubble variants, streaming states, copy button styles, reply button styles |
 | `src/components/AgentEditorModal.jsx` | Modal for add/edit/delete agent profile (avatar, name, model, instruction); name validation (alphanumeric + underscore/hyphen, unique) |
 | `src/components/AgentEditorModal.module.css` | Agent editor modal styles |
 | `src/components/InputBar.jsx` | Textarea, Send, IME-safe Enter handling, @mention autocomplete (including `@all`), reply-to chip |
 | `src/components/InputBar.module.css` | Input pill styles; placeholder rules (moved from theme.css); reply chip styles |
 | `src/avatars.jsx` | Shared `AVATARS` array (key → SVG icon) used by AgentEditorModal and Sidebar |
-| `src/utils.js` | `buildContextString` — shared context helper for optimistic UI; builds shared transcript format |
 | `src/mentionParser.js` | `@mention` parsing (parseMentions, hasValidMention); handles `@all` expansion |
 | `src/idUtil.js` | UUID generation wrapper for browser context |
 | `src/theme.css` | CSS custom properties (palette, typography, scrollbars, code blocks) — no component styles |
@@ -107,9 +106,9 @@ Timestamps are UTC in storage, displayed as local time in UI.
 
 ## Message Send Flow
 
-1. Renderer optimistically appends user message to UI state (with `sentSystemPrompts` map keyed by agent id, one snapshot per active agent)
+1. Renderer optimistically appends user message to UI state
 2. Renderer calls `window.api.sendMessage(id, message, summary, history, agents, replyToMessageId)` — passes current message history, active agents array, and optional reply-to message ID
-3. Main process strips `@mentions` from the user message, resolves `replyToMessageId` to the marked message, computes dynamic history cap, builds 6-section `sentSystemPrompt` per agent (shared transcript — all agents see same history), saves user message (with `sentSystemPrompts` map and `replyToMessageId`) to disk, then spawns N `claude` subprocesses in parallel (one per agent) each with `--model <agent.model>`
+3. Main process strips `@mentions` from the user message, resolves `replyToMessageId` to the marked message, computes dynamic history cap, builds 6-section system prompt per agent (shared transcript — all agents see same history), saves user message (with `replyToMessageId`) to disk, then spawns N `claude` subprocesses in parallel (one per agent) each with `--model <agent.model>`
 4. Each subprocess streams events back via IPC tagged with agent id:
    - `stream:chunk` — real response text (appended to streaming bubble)
    - `stream:intermediate` — pre-tool text from `assistant` events that also contain `tool_use` blocks (shown as muted status text, not in bubble)
@@ -130,7 +129,6 @@ Timestamps are UTC in storage, displayed as local time in UI.
 ## Additional UI Behaviours
 
 - **Claude CLI check** — on startup, `checkClaude()` is called; if the CLI is not found, a full-screen error message is shown instead of the app.
-- **Sent context inspector** — clicking any assistant message bubble opens a modal with up to four sections: (1) SYSTEM PROMPT — 6-section prompt (injection guard, agent instruction, discussion rules, summary, shared transcript, task), displayed as raw monospace text; (2) CONVERSATION SO FAR — prior turns parsed into labeled runs (Run 1, Run 2, …) for readability (display-only, not sent to the LLM); (3) USER MESSAGE — the actual user message that triggered the response (for assistant bubbles, the preceding user message is shown, not the assistant's own content); (4) TOOLS USED — pill badges for each tool invocation (WebSearch, WebFetch), only shown if tools were used. Includes an estimated token count. User messages with multi-agent `sentSystemPrompts` show an agent selector to switch between prompts. Falls back to legacy `sentContext` field for old messages.
 - **Response timing label** — each assistant bubble shows wall-clock response time in the bottom-right corner (e.g. `3.2s`); stored as `duration_ms` on the message; absent on messages predating this feature.
 - **GFM markdown** — assistant responses render via `remark-gfm`; tables, strikethrough, and autolinks display correctly. CSS scoped to `.markdown-body`.
 - **Rate limit banner** — shown at the top of the app for 10 seconds when a `rate_limit_event` is received; auto-dismisses.
@@ -157,16 +155,14 @@ Rules derived from bugs found during development. Check these before shipping ch
 
 2. **Strip routing metadata from content sent to the model.** `@mentions` are routing instructions for the app — strip them from stdin and from history transcript before sending to the CLI. They waste tokens and can confuse the model.
 
-3. **The inspector must show what was actually sent, not the message's own content.** When inspecting an assistant bubble, the "USER MESSAGE" section must show the *triggering user message* (walk backward through `messages` to find it), not `inspecting.content` which is the assistant's own response.
-
-4. **Always verify prompts with debug logging after changes.** Use `npm run dev:electron-debug` to inspect the actual system prompt and stdin content. Read the logs end-to-end — what looks correct in code can produce wrong output when history filtering, mention stripping, and prompt assembly interact.
+3. **Always verify prompts with debug logging after changes.** Use `npm run dev:electron-debug` to inspect the actual system prompt and stdin content. Read the logs end-to-end — what looks correct in code can produce wrong output when history filtering, mention stripping, and prompt assembly interact.
 
 ### Streaming & React State
 
-5. **Never remove an item from a render list if its replacement hasn't loaded yet.** Removing an agent from `pendingAgentIds` on `stream:end` makes its bubble vanish, but the authoritative message from disk isn't loaded until `stream:all-done`. Use a transition state (`finishedAgentIds`) to keep the content visible during the gap.
+4. **Never remove an item from a render list if its replacement hasn't loaded yet.** Removing an agent from `pendingAgentIds` on `stream:end` makes its bubble vanish, but the authoritative message from disk isn't loaded until `stream:all-done`. Use a transition state (`finishedAgentIds`) to keep the content visible during the gap.
 
-6. **Pre-tool text is status, not response.** `assistant` events that contain `tool_use` blocks often include throwaway text like "Let me search for that." Send it via a separate channel (`stream:intermediate`) and render it as muted status text — never append it to `streamingTexts` or it will pollute the bubble until the disk reload overwrites it.
+5. **Pre-tool text is status, not response.** `assistant` events that contain `tool_use` blocks often include throwaway text like "Let me search for that." Send it via a separate channel (`stream:intermediate`) and render it as muted status text — never append it to `streamingTexts` or it will pollute the bubble until the disk reload overwrites it.
 
 ### CSS & Layout
 
-7. **`align-self` only works relative to the direct flex parent.** A wrapper `<div>` between a flex container and a child element breaks `align-self`. Either make the wrapper a flex column itself, or apply alignment on the wrapper (e.g. `.userRow { display: flex; flex-direction: column; align-items: flex-end }`).
+6. **`align-self` only works relative to the direct flex parent.** A wrapper `<div>` between a flex container and a child element breaks `align-self`. Either make the wrapper a flex column itself, or apply alignment on the wrapper (e.g. `.userRow { display: flex; flex-direction: column; align-items: flex-end }`).
