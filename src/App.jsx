@@ -203,10 +203,9 @@ export default function App() {
     setPendingAgentIds(targetAgents.map(a => a.id))
 
     // Build optimistic sentSystemPrompts for the inspector.
-    // Note: discussionContent is omitted here because building it requires the full
-    // discussion pipeline (cross-ref resolution, token budget, etc.) which runs in the
-    // main process. The authoritative prompt (with discussion content) replaces this
-    // after stream:all-done reloads from disk.
+    // Note: <task> block is omitted here — it requires replyToMessage resolution which
+    // happens in ipc.js. The authoritative prompt replaces this after stream:all-done
+    // reloads from disk.
     const numActiveAgents = targetAgents.length
     const sentSystemPrompts = {}
     for (const agent of targetAgents) {

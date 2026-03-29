@@ -36,22 +36,22 @@ The app has two processes that communicate via IPC:
 | `electron/preload.js` | `window.api` IPC bridge |
 | `electron/ipc.js` | All `ipcMain.handle` registrations |
 | `electron/storage.js` | Read/write conversation JSON files, index, and agent profiles |
-| `electron/claude.js` | CLI path resolution, message subprocess, summary subprocess |
-| `src/App.jsx` | Root state: conversation list, selected, streaming, per-agent streaming maps (streamingTexts, searchStatuses, pendingAgentIds, finishedAgentIds, intermediateTexts, streamErrors), agent roster, agentEditorOpen |
+| `electron/claude.js` | CLI path resolution, `buildSharedTranscript`, `buildFullSystemPrompt` (6-section layout), message subprocess, summary subprocess |
+| `src/App.jsx` | Root state: conversation list, selected, streaming, per-agent streaming maps (streamingTexts, searchStatuses, pendingAgentIds, finishedAgentIds, intermediateTexts, streamErrors), replyToMessage state, agent roster, agentEditorOpen |
 | `src/App.module.css` | Layout shell styles (root, layout, main, banner, errorScreen) |
 | `src/components/Sidebar.jsx` | Conversation list, New button, CSS-only hover actions for rename/delete (no hoveredId state), agent roster section replacing single agent footer |
 | `src/components/Sidebar.module.css` | Sidebar styles; hover/focus enhancements via `:hover`; editing guard via `.item.editing:hover .actions` |
 | `src/components/TopBar.jsx` | Conversation title with '...' actions menu (rename/delete), agent avatar row, [+] add-agent dropdown |
 | `src/components/TopBar.module.css` | TopBar styles |
-| `src/components/ChatArea.jsx` | Message history + streaming display (react-markdown), agent-labeled bubbles, per-agent streaming, inspector modal with agent tabs, copy button on assistant bubbles |
-| `src/components/ChatArea.module.css` | Bubble variants, streaming/inspectable states, inspector modal styles, copy button styles |
+| `src/components/ChatArea.jsx` | Message history + streaming display (react-markdown), agent-labeled bubbles, per-agent streaming, inspector modal with agent tabs, copy button and reply button on assistant bubbles |
+| `src/components/ChatArea.module.css` | Bubble variants, streaming/inspectable states, inspector modal styles, copy button styles, reply button styles |
 | `src/components/AgentEditorModal.jsx` | Modal for add/edit/delete agent profile (avatar, name, model, instruction); name validation (alphanumeric + underscore/hyphen, unique) |
 | `src/components/AgentEditorModal.module.css` | Agent editor modal styles |
-| `src/components/InputBar.jsx` | Textarea, Send, IME-safe Enter handling, @mention autocomplete |
-| `src/components/InputBar.module.css` | Input pill styles; placeholder rules (moved from theme.css) |
+| `src/components/InputBar.jsx` | Textarea, Send, IME-safe Enter handling, @mention autocomplete (including `@all`), reply-to chip |
+| `src/components/InputBar.module.css` | Input pill styles; placeholder rules (moved from theme.css); reply chip styles |
 | `src/avatars.jsx` | Shared `AVATARS` array (key → SVG icon) used by AgentEditorModal and Sidebar |
-| `src/utils.js` | `buildContextString` — shared context helper for optimistic UI; filters history per-agent |
-| `src/mentionParser.js` | `@mention` parsing (parseMentions, hasValidMention) |
+| `src/utils.js` | `buildContextString` — shared context helper for optimistic UI; builds shared transcript format |
+| `src/mentionParser.js` | `@mention` parsing (parseMentions, hasValidMention); handles `@all` expansion |
 | `src/idUtil.js` | UUID generation wrapper for browser context |
 | `src/theme.css` | CSS custom properties (palette, typography, scrollbars, code blocks) — no component styles |
 
@@ -130,7 +130,7 @@ Timestamps are UTC in storage, displayed as local time in UI.
 ## Additional UI Behaviours
 
 - **Claude CLI check** — on startup, `checkClaude()` is called; if the CLI is not found, a full-screen error message is shown instead of the app.
-- **Sent context inspector** — clicking any assistant message bubble opens a modal with up to four sections: (1) SYSTEM PROMPT — injection guard + agent instruction + summarized history, displayed as raw monospace text; (2) CONVERSATION SO FAR — prior turns parsed into labeled runs (Run 1, Run 2, …) for readability (display-only, not sent to the LLM); (3) USER MESSAGE — the actual user message that triggered the response (for assistant bubbles, the preceding user message is shown, not the assistant's own content); (4) TOOLS USED — pill badges for each tool invocation (WebSearch, WebFetch), only shown if tools were used. Includes an estimated token count. User messages with multi-agent `sentSystemPrompts` show an agent selector to switch between prompts. Falls back to legacy `sentContext` field for old messages.
+- **Sent context inspector** — clicking any assistant message bubble opens a modal with up to four sections: (1) SYSTEM PROMPT — 6-section prompt (injection guard, agent instruction, discussion rules, summary, shared transcript, task), displayed as raw monospace text; (2) CONVERSATION SO FAR — prior turns parsed into labeled runs (Run 1, Run 2, …) for readability (display-only, not sent to the LLM); (3) USER MESSAGE — the actual user message that triggered the response (for assistant bubbles, the preceding user message is shown, not the assistant's own content); (4) TOOLS USED — pill badges for each tool invocation (WebSearch, WebFetch), only shown if tools were used. Includes an estimated token count. User messages with multi-agent `sentSystemPrompts` show an agent selector to switch between prompts. Falls back to legacy `sentContext` field for old messages.
 - **Response timing label** — each assistant bubble shows wall-clock response time in the bottom-right corner (e.g. `3.2s`); stored as `duration_ms` on the message; absent on messages predating this feature.
 - **GFM markdown** — assistant responses render via `remark-gfm`; tables, strikethrough, and autolinks display correctly. CSS scoped to `.markdown-body`.
 - **Rate limit banner** — shown at the top of the app for 10 seconds when a `rate_limit_event` is received; auto-dismisses.
@@ -140,7 +140,8 @@ Timestamps are UTC in storage, displayed as local time in UI.
 - **TopBar agent status row** — below the conversation title, the TopBar shows avatars for each active agent in the current conversation. A [+] button opens a dropdown to add another agent to the conversation.
 - **Per-agent streaming bubbles** — each agent's response streams into its own bubble labeled with the agent's avatar and name. Bubbles appear in the order agents were activated.
 - **"offline" badge for deleted agents** — if an agent has been soft-deleted, their bubbles display an "offline" badge instead of the normal avatar indicator.
-- **@mention autocomplete** — typing `@` in the input bar opens a popover listing available agents; selecting one inserts the mention (Tab or Enter to select, arrow keys to navigate, Escape to dismiss). Mentions route the message to the named agent(s).
+- **@mention autocomplete** — typing `@` in the input bar opens a popover listing available agents; selecting one inserts the mention (Tab or Enter to select, arrow keys to navigate, Escape to dismiss). Mentions route the message to the named agent(s). `@all` appears as the first autocomplete option and targets all active agents.
+- **Reply-to (mark) flow** — hovering an assistant bubble shows a reply icon (↩) alongside the copy button. Clicking sets `replyToMessage` state; InputBar renders a chip above the textarea: `Re: [AgentName] "preview…" ✕`. On send, the marked message ID passes through IPC as `replyToMessageId`; the main process injects a `<task>` block with the highlighted message content into the system prompt (skipped if the marked message is within the last 3 messages). Only one mark at a time; clears after send or on ✕ click. Only assistant bubbles are markable; streaming bubbles are not.
 - **Copy button** — clipboard icon appears on hover in the top-right of assistant message bubbles. Copies raw markdown text. Icon swaps to checkmark for 1.5s after copying. User bubbles have no copy button.
 - **Bubble alignment** — user message bubbles are right-aligned; agent response bubbles are left-aligned.
 - **Intermediate text as status** — pre-tool text (e.g. "Let me search for that") from `assistant` events containing `tool_use` blocks is shown as muted status text (like "Thinking…"), not in the response bubble. Replaced by tool status or real response text when available.
@@ -152,7 +153,7 @@ Rules derived from bugs found during development. Check these before shipping ch
 
 ### Context & Prompt Management
 
-1. **Filter ALL message types per agent, not just responses.** When building per-agent history, filter both user messages (by `targetAgentIds`) AND assistant messages (by `agentName`). A user message like "tell me more" directed at agent A is meaningless noise to agent B without agent A's preceding response.
+1. **Shared transcript — all agents see all messages.** The context model uses a shared transcript (no per-agent filtering). Each agent's own responses are labeled `--- You (Name) ---`; other agents' responses use `--- Name ---`. Routing labels (`--- User → Name1, Name2 ---`) show who was targeted but all agents see the full history.
 
 2. **Strip routing metadata from content sent to the model.** `@mentions` are routing instructions for the app — strip them from stdin and from history transcript before sending to the CLI. They waste tokens and can confuse the model.
 
