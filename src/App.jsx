@@ -26,7 +26,7 @@ export default function App() {
   const [finishedAgentIds, setFinishedAgentIds] = useState([]) // agents done streaming, awaiting disk reload
   const [streamErrors, setStreamErrors] = useState({})        // { [agentId]: string }
   const [intermediateTexts, setIntermediateTexts] = useState({}) // { [agentId]: string } pre-tool text
-  const [pinnedMessages, setPinnedMessages] = useState([])
+  const [replyToMessage, setReplyToMessage] = useState(null)  // { id, agentName, contentPreview }
 
   const [claudeFound, setClaudeFound] = useState(true)
   const [rateLimitBanner, setRateLimitBanner] = useState(null)
@@ -77,23 +77,16 @@ export default function App() {
     setIntermediateTexts({})
   }
 
-  function handleTogglePin(msg, msgIndex) {
-    setPinnedMessages(prev => {
-      const exists = prev.findIndex(p => p.messageIndex === msgIndex)
-      if (exists !== -1) {
-        return prev.filter((_, i) => i !== exists)
-      }
-      return [...prev, {
-        agentId: msg.agentId,
-        agentName: msg.agentName,
-        content: msg.content,
-        messageIndex: msgIndex,
-      }]
+  function handleSetReplyTo(msg) {
+    setReplyToMessage({
+      id: msg.id || msg.timestamp,  // fallback for old messages
+      agentName: msg.agentName || 'Assistant',
+      contentPreview: msg.content.length > 60 ? msg.content.slice(0, 60) + '…' : msg.content,
     })
   }
 
-  function handleClearPins() {
-    setPinnedMessages([])
+  function handleClearReplyTo() {
+    setReplyToMessage(null)
   }
 
   async function handleNew() {
@@ -214,9 +207,10 @@ export default function App() {
     // discussion pipeline (cross-ref resolution, token budget, etc.) which runs in the
     // main process. The authoritative prompt (with discussion content) replaces this
     // after stream:all-done reloads from disk.
+    const numActiveAgents = targetAgents.length
     const sentSystemPrompts = {}
     for (const agent of targetAgents) {
-      const ctx = buildContextString(convSummary, convMessages, agent.name, agent.instruction, agent.id)
+      const ctx = buildContextString(convSummary, convMessages, agent.name, agent.instruction, agent.id, numActiveAgents, agents)
       sentSystemPrompts[agent.id] = INJECTION_GUARD + (ctx || '')
     }
 
@@ -278,12 +272,12 @@ export default function App() {
       convSummary,
       convMessages,
       targetAgents.map(a => ({ id: a.id, name: a.name, instruction: a.instruction, model: a.model, avatar: a.avatar })),
-      pinnedMessages
+      replyToMessage?.id || null
     )
 
-    // Clear pins after sending
-    setPinnedMessages([])
-  }, [selected, streaming, agents, pinnedMessages])
+    // Clear reply-to after sending
+    setReplyToMessage(null)
+  }, [selected, streaming, agents, replyToMessage])
 
   if (!claudeFound) {
     return (
@@ -333,16 +327,16 @@ export default function App() {
             streamErrors={streamErrors}
             intermediateTexts={intermediateTexts}
             agents={agents}
-            pinnedMessages={pinnedMessages}
-            onTogglePin={handleTogglePin}
+            replyToMessage={replyToMessage}
+            onSetReplyTo={handleSetReplyTo}
           />
           <InputBar
             disabled={!selected || streaming}
             onSend={handleSend}
             agents={liveAgents}
             conversation={selected}
-            pinnedCount={pinnedMessages.length}
-            onClearPins={handleClearPins}
+            replyToMessage={replyToMessage}
+            onClearReplyTo={handleClearReplyTo}
           />
         </div>
       </div>
