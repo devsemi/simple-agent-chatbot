@@ -144,10 +144,14 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
   return { ok: true }
 })
 
-ipcMain.handle('conversations:generate-summary', (_e, id, messages) => {
-  generateSummary(id, messages, (summary) => {
-    storage.saveSummary(id, summary)
-  })
+ipcMain.handle('conversations:generate-summary', (_e, id, existingSummary, newMessages, totalMessageCount) => {
+  generateSummary(
+    id,
+    existingSummary,
+    newMessages,
+    (summary) => storage.saveSummary(id, summary, totalMessageCount, false),
+    () => storage.saveSummary(id, existingSummary, undefined, true)
+  )
   return { ok: true }
 })
 

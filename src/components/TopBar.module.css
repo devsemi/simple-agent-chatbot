@@ -1,13 +1,13 @@
 /* src/components/TopBar.module.css */
 .root {
-  height: 52px;
   border-bottom: 1px solid var(--border);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: 0 18px;
+  padding: 10px 18px;
   background: var(--bg);
-  gap: 12px;
+  gap: 8px 12px;
 }
 
 .titleArea {
@@ -163,4 +163,46 @@
 .addAgentBtn:hover {
   border-color: var(--text-secondary);
   color: var(--text-secondary);
+}
+
+/* ── Context stats bar ───────────────────────────────────── */
+
+.statsBar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.statLabel {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.statValue {
+  font-size: 11px;
+  font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+  color: var(--text-secondary);
+}
+
+.statDot {
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0.5;
+}
+
+.staleLabel {
+  font-size: 11px;
+  color: #e5a73b;
+  font-style: italic;
+  letter-spacing: 0.03em;
 }

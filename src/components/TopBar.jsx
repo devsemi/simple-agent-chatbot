@@ -2,6 +2,12 @@ import React, { useState, useRef, useEffect } from 'react'
 import styles from './TopBar.module.css'
 import AVATARS from '../avatars.jsx'
 
+function estimateTokens(messages) {
+  let chars = 0
+  for (const msg of messages) chars += (msg.content || '').length
+  return Math.round(chars / 4)
+}
+
 export default function TopBar({ conversation, agents, onRename, onDelete, onAddAgent }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
@@ -142,6 +148,32 @@ export default function TopBar({ conversation, agents, onRename, onDelete, onAdd
           </div>
         )}
       </div>
+
+      {/* Context stats */}
+      {conversation.messages.length > 0 && (
+        <div className={styles.statsBar}>
+          <span className={styles.stat}>
+            <span className={styles.statLabel}>msgs</span>
+            <span className={styles.statValue}>{conversation.messages.length}</span>
+          </span>
+          <span className={styles.statDot}>·</span>
+          <span className={styles.stat}>
+            <span className={styles.statLabel}>tokens</span>
+            <span className={styles.statValue}>~{estimateTokens(conversation.messages).toLocaleString()}</span>
+          </span>
+          <span className={styles.statDot}>·</span>
+          <span className={styles.stat}>
+            <span className={styles.statLabel}>summarized</span>
+            <span className={styles.statValue}>{conversation.summarizedMessageCount || 0}</span>
+          </span>
+          {conversation.summaryStale && (
+            <>
+              <span className={styles.statDot}>·</span>
+              <span className={styles.staleLabel}>summary stale</span>
+            </>
+          )}
+        </div>
+      )}
     </div>
   )
 }

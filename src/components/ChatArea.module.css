@@ -47,6 +47,7 @@
   background: var(--user-bubble-bg);
   color: var(--user-bubble-text);
   border-radius: 18px 18px 4px 18px;
+  align-self: flex-end;
 }
 
 .bubble.streaming {

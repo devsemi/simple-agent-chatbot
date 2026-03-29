@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import Sidebar from './components/Sidebar.jsx'
 import TopBar from './components/TopBar.jsx'
 import ChatArea from './components/ChatArea.jsx'
@@ -10,7 +10,6 @@ export default function App() {
   const [conversations, setConversations] = useState([])
   const [selected, setSelected] = useState(null)
   const [streaming, setStreaming] = useState(false)
-  const lastSummarized = useRef({})
 
   // Per-agent streaming state
   const [streamingTexts, setStreamingTexts] = useState({})   // { [agentId]: string }
@@ -49,13 +48,6 @@ export default function App() {
 
   async function selectConversation(id) {
     if (streaming) return
-    if (selected && selected.messages.length > 0) {
-      const prevCount = lastSummarized.current[selected.id] ?? 0
-      if (selected.messages.length > prevCount) {
-        window.api.generateSummary(selected.id, selected.messages)
-        lastSummarized.current[selected.id] = selected.messages.length
-      }
-    }
     const conv = await window.api.loadConversation(id)
     setSelected(conv)
     resetStreamState()
@@ -243,6 +235,21 @@ export default function App() {
       const conv = await window.api.loadConversation(convId)
       setSelected(conv)
       await loadList()
+
+      // Incremental fold summary: trigger when unsummarized messages exceed threshold.
+      // Constants must match electron/config.js (HISTORY_CAP_MIN=20, HISTORY_CAP_BASE=60, SUMMARY_THRESHOLD_MIN=10).
+      if (conv.messages.length > 0) {
+        const summarizedCount = conv.summarizedMessageCount || 0
+        const unsummarized = conv.messages.length - summarizedCount
+        const activeCount = (conv.activeAgentIds || []).length || 1
+        // Must match electron/config.js (HISTORY_CAP_MIN=20, HISTORY_CAP_BASE=60, SUMMARY_THRESHOLD_MIN=10)
+        const historyCap = Math.max(20, Math.floor(60 / activeCount))
+        const summaryThreshold = Math.max(10, Math.floor(historyCap / 2))
+        if (unsummarized > summaryThreshold) {
+          const newMessages = conv.messages.slice(summarizedCount)
+          window.api.generateSummary(convId, conv.summary || '', newMessages, conv.messages.length)
+        }
+      }
     })
 
     // Fire off the send — returns immediately after user message is saved

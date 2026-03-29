@@ -1,5 +1,6 @@
 const { execFileSync, spawn } = require('child_process')
 const os = require('os')
+const config = require('./config')
 
 const HOME = os.homedir()
 let _claudePath = null
@@ -33,9 +34,9 @@ function resolveCLI() {
 }
 
 // Dynamic history cap: scale inversely with agent count to control token usage.
-// Single agent: 20 messages. Two agents: 10. Three+: 6.
+// Tunable via electron/config.js. Defaults: single agent 60, two agents 30, three 20.
 function computeHistoryCap(numActiveAgents) {
-  return Math.max(6, Math.floor(20 / (numActiveAgents || 1)))
+  return Math.max(config.HISTORY_CAP_MIN, Math.floor(config.HISTORY_CAP_BASE / (numActiveAgents || 1)))
 }
 
 const INJECTION_GUARD =
@@ -129,21 +130,17 @@ function buildFullSystemPrompt({ summary, messages, agents, agentName, agentInst
 
   // [6] Task (contextual)
   if (replyToMessage) {
-    // Mode 1: mark set — check if recent (within last 3 messages)
-    const targetIndex = messages.indexOf(replyToMessage)
-    const isRecent = targetIndex >= 0 && (messages.length - targetIndex) <= 3
-    if (!isRecent) {
-      const fromAgent = replyToMessage.agentName || 'User'
-      let preview = replyToMessage.content.slice(0, 300)
-      if (replyToMessage.content.length > 300) preview += '...'
-      prompt += '\n\n<task>\n'
-      prompt += 'The user has highlighted a specific message for you to engage with.\n'
-      prompt += 'Address it directly — state where you agree and disagree with specific points.\n'
-      prompt += 'Do not re-answer the original question.\n\n'
-      prompt += `Highlighted message from ${fromAgent}:\n`
-      prompt += `"${preview}"\n`
-      prompt += '</task>'
-    }
+    // Mode 1: mark set — always inject task block so the agent knows which message to address
+    const fromAgent = replyToMessage.agentName || 'User'
+    let preview = replyToMessage.content.slice(0, 300)
+    if (replyToMessage.content.length > 300) preview += '...'
+    prompt += '\n\n<task>\n'
+    prompt += 'The user has highlighted a specific message for you to engage with.\n'
+    prompt += 'Address it directly — state where you agree and disagree with specific points.\n'
+    prompt += 'Do not re-answer the original question.\n\n'
+    prompt += `Highlighted message from ${fromAgent}:\n`
+    prompt += `"${preview}"\n`
+    prompt += '</task>'
   } else if (numActiveAgents > 1) {
     // Mode 2: no mark, multi-agent
     prompt += '\n\n<task>\n'
@@ -262,23 +259,31 @@ function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onTool
 const _summaryInProgress = {}
 
 /**
- * Fire-and-forget summary generation. Silently skips if one is already running.
+ * Incremental fold summary generation. Sends existing summary + new messages only.
+ * Skips if one is already running for this conversation.
  *
  * @param {string} conversationId
- * @param {Array} messages - array of {role, content} objects
+ * @param {string} existingSummary - current summary text, or '' for first-time
+ * @param {Array} newMessages - only the unsummarized messages
  * @param {function} onSuccess - called with the summary string on success
+ * @param {function} onFailure - called on timeout, error, or parse failure
  */
-function generateSummary(conversationId, messages, onSuccess) {
-  if (_summaryInProgress[conversationId]) return
+function generateSummary(conversationId, existingSummary, newMessages, onSuccess, onFailure) {
+  if (_summaryInProgress[conversationId]) {
+    debugLog('Summary already in progress for', conversationId)
+    return
+  }
   _summaryInProgress[conversationId] = true
 
   const cli = resolveCLI()
   if (!cli) {
+    debugLog('Summary: CLI not found')
     _summaryInProgress[conversationId] = false
+    if (onFailure) onFailure()
     return
   }
 
-  const formatted = messages
+  const formatted = newMessages
     .map((m) => {
       if (m.role === 'user') {
         const clean = m.content.replace(/(?<!\w)@\w[\w-]*/g, '').replace(/\s+/g, ' ').trim()
@@ -289,40 +294,75 @@ function generateSummary(conversationId, messages, onSuccess) {
     })
     .join('\n\n')
 
-  const prompt =
-    `Summarize this conversation in 3-5 sentences. Preserve each ` +
-    `agent's position and any unresolved disagreements. Be concise.\n\n${formatted}`
+  let prompt
+  if (existingSummary) {
+    prompt =
+      `Here is the current conversation summary:\n${existingSummary}\n\n` +
+      `Here are the new messages since that summary:\n${formatted}\n\n` +
+      `Produce an updated summary incorporating the new messages. Keep it to 3-5 sentences. ` +
+      `Preserve each participant's position and any unresolved disagreements. Be concise.`
+  } else {
+    prompt =
+      `Summarize this conversation in 3-5 sentences. Preserve each ` +
+      `participant's position and any unresolved disagreements. Be concise.\n\n${formatted}`
+  }
 
-  const args = ['-p', '--output-format', 'json', '--tools', '', '--disable-slash-commands', '--setting-sources', 'project,local']
+  debugLog(`Summary: starting for ${conversationId} (${newMessages.length} new messages, existing summary: ${existingSummary ? 'yes' : 'no'})`)
+  debugSection('SUMMARY PROMPT', prompt)
+
+  const args = ['-p', '--output-format', 'json', '--model', config.SUMMARY_MODEL, '--tools', '', '--disable-slash-commands', '--setting-sources', 'project,local']
   const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'], cwd: HOME })
 
+  let timedOut = false
   const timeout = setTimeout(() => {
+    timedOut = true
     proc.kill()
+    debugLog('Summary: TIMEOUT after', config.SUMMARY_TIMEOUT_MS, 'ms')
     delete _summaryInProgress[conversationId]
-  }, 10000)
+    if (onFailure) onFailure()
+  }, config.SUMMARY_TIMEOUT_MS)
 
   proc.stdin.write(prompt)
   proc.stdin.end()
 
   let output = ''
+  let stderr = ''
   proc.stdout.setEncoding('utf8')
   proc.stdout.on('data', (d) => { output += d })
+  proc.stderr.setEncoding('utf8')
+  proc.stderr.on('data', (d) => { stderr += d })
 
-  proc.on('close', () => {
+  proc.on('close', (code) => {
+    if (timedOut) return
     clearTimeout(timeout)
     delete _summaryInProgress[conversationId]
+    if (stderr) debugLog('Summary stderr:', stderr.slice(0, 500))
+    debugLog('Summary: process exited with code', code)
     try {
-      const parsed = JSON.parse(output)
-      const summary = parsed.result || ''
-      if (summary) onSuccess(summary)
+      // --output-format json produces a JSON array of events
+      const events = JSON.parse(output)
+      const resultEvent = (Array.isArray(events) ? events : [events])
+        .find(e => e.type === 'result' && !e.is_error)
+      const summary = resultEvent?.result || ''
+      if (summary) {
+        debugLog('Summary: SUCCESS —', summary.slice(0, 200))
+        onSuccess(summary)
+      } else {
+        debugLog('Summary: FAILED — no result in output. Raw output:', output.slice(0, 500))
+        if (onFailure) onFailure()
+      }
     } catch {
-      // skip silently
+      debugLog('Summary: FAILED — parse error. Raw output:', output.slice(0, 500))
+      if (onFailure) onFailure()
     }
   })
 
-  proc.on('error', () => {
+  proc.on('error', (err) => {
+    if (timedOut) return
     clearTimeout(timeout)
     delete _summaryInProgress[conversationId]
+    debugLog('Summary: FAILED — process error:', err.message)
+    if (onFailure) onFailure()
   })
 }
 

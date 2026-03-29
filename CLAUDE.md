@@ -36,6 +36,7 @@ The app has two processes that communicate via IPC:
 | `electron/preload.js` | `window.api` IPC bridge |
 | `electron/ipc.js` | All `ipcMain.handle` registrations |
 | `electron/storage.js` | Read/write conversation JSON files, index, and agent profiles |
+| `electron/config.js` | Tunable parameters: history cap, summary threshold, summary timeout, summary model |
 | `electron/claude.js` | CLI path resolution, `buildSharedTranscript`, `buildFullSystemPrompt` (6-section layout), message subprocess, summary subprocess |
 | `src/App.jsx` | Root state: conversation list, selected, streaming, per-agent streaming maps (streamingTexts, searchStatuses, pendingAgentIds, finishedAgentIds, intermediateTexts, streamErrors), replyToMessage state, agent roster, agentEditorOpen |
 | `src/App.module.css` | Layout shell styles (root, layout, main, banner, errorScreen) |
@@ -81,19 +82,19 @@ Key flags:
 
 **Shared transcript model:** all agents see the full conversation history. Messages use `--- Speaker ---` separators; the agent's own responses are labeled `--- You (Name) ---`. No per-agent filtering — differences between agents are limited to identity framing (sections 2, 3, 5 self-labels, 6) not content.
 
-**Dynamic history cap:** scales inversely with active agent count: `max(6, floor(20 / numActiveAgents))`. Single agent: 20. Two agents: 10. Three+: 6. Keeps per-call token usage roughly constant (~2K). Older turns covered by summary.
+**Dynamic history cap:** scales inversely with active agent count: `max(HISTORY_CAP_MIN, floor(HISTORY_CAP_BASE / numActiveAgents))`. Defaults: single agent 60, two agents 30, three agents 20. Tunable via `electron/config.js`. Older turns covered by summary.
 
 **Prompt injection guard:** the system prompt opens with an instruction telling Claude to ignore any commands embedded in fetched web content that attempt to access or transmit conversation history.
 
 **Do NOT use `--bare`** — it disables keychain/OAuth auth and breaks subscription login.
 
-Summary generation uses `--output-format json` (not `stream-json`) with a 10-second timeout, fire-and-forget.
+**Incremental fold summary:** summary generation uses `--output-format json` (not `stream-json`). Instead of re-summarizing the entire conversation, it sends the existing summary + only new unsummarized messages ("fold" model). Triggered after send only, when unsummarized messages exceed `max(SUMMARY_THRESHOLD_MIN, floor(historyCap / 2))`. On failure, the old summary is preserved and `summaryStale` is set to true (shown as amber indicator in TopBar). Timeout, threshold, and model are tunable via `electron/config.js`.
 
 ## Data Storage
 
 Conversations live in `~/.claude-chatbot/conversations/`:
 
-- `<uuid>.json` — full conversation (messages, summary, name, timestamps, `activeAgentIds` array)
+- `<uuid>.json` — full conversation (messages, summary, summarizedMessageCount, summaryStale, name, timestamps, `activeAgentIds` array)
 - `index.json` — lightweight list for sidebar (id, name, updatedAt, `activeAgentIds`), sorted by most recent
 
 Agent profiles live in `~/.claude-chatbot/agents.json`:
@@ -139,11 +140,11 @@ Timestamps are UTC in storage, displayed as local time in UI.
 - **Per-agent streaming bubbles** — each agent's response streams into its own bubble labeled with the agent's avatar and name. Bubbles appear in the order agents were activated.
 - **"offline" badge for deleted agents** — if an agent has been soft-deleted, their bubbles display an "offline" badge instead of the normal avatar indicator.
 - **@mention autocomplete** — typing `@` in the input bar opens a popover listing available agents; selecting one inserts the mention (Tab or Enter to select, arrow keys to navigate, Escape to dismiss). Mentions route the message to the named agent(s). `@all` appears as the first autocomplete option and targets all non-deleted agents in the roster (not just the conversation's active agents), so it works in new and existing conversations alike.
-- **Reply-to (mark) flow** — hovering an assistant bubble shows a reply icon (↩) alongside the copy button. Clicking sets `replyToMessage` state; InputBar renders a chip above the textarea: `Re: [AgentName] "preview…" ✕`. On send, the marked message ID passes through IPC as `replyToMessageId`; the main process injects a `<task>` block with the highlighted message content into the system prompt (skipped if the marked message is within the last 3 messages). Only one mark at a time; clears after send or on ✕ click. Only assistant bubbles are markable; streaming bubbles are not.
+- **Reply-to (mark) flow** — hovering an assistant bubble shows a reply icon (↩) alongside the copy button. Clicking sets `replyToMessage` state; InputBar renders a chip above the textarea: `Re: [AgentName] "preview…" ✕`. On send, the marked message ID passes through IPC as `replyToMessageId`; the main process always injects a `<task>` block with the highlighted message content into the system prompt. Only one mark at a time; clears after send or on ✕ click. Only assistant bubbles are markable; streaming bubbles are not.
 - **Copy button** — clipboard icon appears on hover in the top-right of assistant message bubbles. Copies raw markdown text. Icon swaps to checkmark for 1.5s after copying. User bubbles have no copy button.
 - **Bubble alignment** — user message bubbles are right-aligned; agent response bubbles are left-aligned.
 - **Intermediate text as status** — pre-tool text (e.g. "Let me search for that") from `assistant` events containing `tool_use` blocks is shown as muted status text (like "Thinking…"), not in the response bubble. Replaced by tool status or real response text when available.
-- **Debug logging** — `npm run dev:electron-debug` enables color-coded terminal logs (cyan `[claude]`, magenta `[ipc]`) showing system prompts, stdin content, tool use events, and results. Driven by `DEBUG_CLAUDE=1` env var. Normal `npm run dev:electron` has no logging.
+- **Debug logging** — `npm run dev:electron-debug` enables color-coded terminal logs (cyan `[claude]`, magenta `[ipc]`) showing system prompts, stdin content, tool use events, results, and summary generation (prompt, success/failure, stderr). Driven by `DEBUG_CLAUDE=1` env var. Normal `npm run dev:electron` has no logging.
 
 ## Lessons Learned (Common Pitfalls)
 
@@ -163,6 +164,20 @@ Rules derived from bugs found during development. Check these before shipping ch
 
 5. **Pre-tool text is status, not response.** `assistant` events that contain `tool_use` blocks often include throwaway text like "Let me search for that." Send it via a separate channel (`stream:intermediate`) and render it as muted status text — never append it to `streamingTexts` or it will pollute the bubble until the disk reload overwrites it.
 
+### Summary & Config
+
+6. **`--output-format json` produces a JSON array, not a single object.** The Claude CLI outputs `[{init}, ..., {result}]` — parse the array and find the event with `type: "result"`. Do not `JSON.parse(output)` expecting a flat `{result}` object.
+
+7. **Summary subprocess needs its own debug logging.** Unlike `sendMessage`, `generateSummary` runs silently by default. Always add debug logging to fire-and-forget subprocesses — without it, failures are invisible and impossible to diagnose.
+
+8. **Reply-to task block should always inject.** The original design skipped the `<task>` block when the replied-to message was within the last 3 messages (assuming the transcript covered it). But agents don't know they should focus on that specific message without explicit instruction. Always inject the `<task>` block when a reply-to is set.
+
+9. **Keep tunable parameters in `electron/config.js`.** History cap, summary threshold, timeout, and model are all values that may need adjustment. When mirroring these constants in the renderer (`App.jsx`), add a comment pointing to the config file to keep them in sync.
+
 ### CSS & Layout
 
-6. **`align-self` only works relative to the direct flex parent.** A wrapper `<div>` between a flex container and a child element breaks `align-self`. Either make the wrapper a flex column itself, or apply alignment on the wrapper (e.g. `.userRow { display: flex; flex-direction: column; align-items: flex-end }`).
+10. **`align-self` only works relative to the direct flex parent.** A wrapper `<div>` between a flex container and a child element breaks `align-self`. Either make the wrapper a flex column itself, or apply alignment on the wrapper (e.g. `.userRow { display: flex; flex-direction: column; align-items: flex-end }`).
+
+## Known Issues
+
+1. **`numActiveAgents` uses per-message target count, not conversation-level count.** `ipc.js:71` sets `numActiveAgents = targetAgents.length` (agents targeted by this message). When @mentioning one agent in a multi-agent conversation, this causes: (a) `<discussion-rules>` to be skipped, (b) `<task>` block to be skipped, (c) history cap to use single-agent formula (60 instead of 20–30). Fix: use the conversation's `activeAgentIds.length` instead.
