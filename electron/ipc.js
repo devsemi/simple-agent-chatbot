@@ -72,9 +72,9 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
   const historyCap = computeHistoryCap(numActiveAgents)
 
   // Build per-agent system prompts
-  const sentSystemPrompts = {}
+  const systemPrompts = {}
   for (const agent of targetAgents) {
-    sentSystemPrompts[agent.id] = buildFullSystemPrompt({
+    systemPrompts[agent.id] = buildFullSystemPrompt({
       summary,
       messages: fullMessages,
       agents: allAgentRoster,
@@ -86,7 +86,7 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
     })
   }
 
-  debugLog('System prompt for first agent:\n', sentSystemPrompts[targetAgents[0].id])
+  debugLog('System prompt for first agent:\n', systemPrompts[targetAgents[0].id])
   debugLog('Stdin:', stdinText)
 
   // Save user message to disk
@@ -96,14 +96,13 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
     timestamp: new Date().toISOString(),
     targetAgentIds: activeAgentIds,
     replyToMessageId: replyToMessageId || undefined,
-    sentSystemPrompts,
   })
 
   // Spawn parallel subprocesses
   const promises = targetAgents.map(agent => {
     const agentId = agent.id
     const startTime = Date.now()
-    const systemPrompt = sentSystemPrompts[agentId]
+    const systemPrompt = systemPrompts[agentId]
     const toolUses = []
 
     return sendMessage(
@@ -129,7 +128,6 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
         agentId,
         agentName: agent.name,
         agentAvatar: agent.avatar,
-        sentSystemPrompt: systemPrompt,
       }
       if (toolUses.length > 0) msg.toolUses = toolUses
       await storage.appendMessage(id, msg)
