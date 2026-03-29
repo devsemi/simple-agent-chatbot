@@ -78,11 +78,11 @@ Key flags:
 - `--permission-mode bypassPermissions` — auto-approves tool use without prompting
 - `--disable-slash-commands` — prevents skill invocation in subprocess
 - `--setting-sources project,local` — skips user-level hooks (prevents superpowers preamble)
-- `--system-prompt` — always present; leads with a prompt-injection guard, then optional agent instruction block, then prior session summary + recent history
+- `--system-prompt` — always present; 6-section layout: [1] injection guard, [2] agent instruction, [3] discussion rules (multi-agent only), [4] summary, [5] shared transcript, [6] task block (contextual). See spec for details.
 
-**History cap:** only the last 20 messages are included in the system prompt (`HISTORY_CAP = 20` in `claude.js`). Older turns are covered by the session summary.
+**Shared transcript model:** all agents see the full conversation history. Messages use `--- Speaker ---` separators; the agent's own responses are labeled `--- You (Name) ---`. No per-agent filtering — differences between agents are limited to identity framing (sections 2, 3, 5 self-labels, 6) not content.
 
-**Per-agent context isolation:** each agent's system prompt only includes its own prior responses and user messages that targeted it (via `targetAgentIds`). Agents do not see other agents' responses or user messages directed exclusively at other agents. Legacy messages (no `targetAgentIds`) are always included for backward compatibility.
+**Dynamic history cap:** scales inversely with active agent count: `max(6, floor(20 / numActiveAgents))`. Single agent: 20. Two agents: 10. Three+: 6. Keeps per-call token usage roughly constant (~2K). Older turns covered by summary.
 
 **Prompt injection guard:** the system prompt opens with an instruction telling Claude to ignore any commands embedded in fetched web content that attempt to access or transmit conversation history.
 
@@ -108,8 +108,8 @@ Timestamps are UTC in storage, displayed as local time in UI.
 ## Message Send Flow
 
 1. Renderer optimistically appends user message to UI state (with `sentSystemPrompts` map keyed by agent id, one snapshot per active agent)
-2. Renderer calls `window.api.sendMessage(id, message, summary, history, agents)` — passes current message history and active agents array (each with name, instruction, model) directly
-3. Main process strips `@mentions` from the user message, builds `sentSystemPrompt` per agent (injection guard + agent instruction + summary + filtered history), saves user message (with `sentSystemPrompts` map) to disk, then spawns N `claude` subprocesses in parallel (one per agent) each with `--model <agent.model>`
+2. Renderer calls `window.api.sendMessage(id, message, summary, history, agents, replyToMessageId)` — passes current message history, active agents array, and optional reply-to message ID
+3. Main process strips `@mentions` from the user message, resolves `replyToMessageId` to the marked message, computes dynamic history cap, builds 6-section `sentSystemPrompt` per agent (shared transcript — all agents see same history), saves user message (with `sentSystemPrompts` map and `replyToMessageId`) to disk, then spawns N `claude` subprocesses in parallel (one per agent) each with `--model <agent.model>`
 4. Each subprocess streams events back via IPC tagged with agent id:
    - `stream:chunk` — real response text (appended to streaming bubble)
    - `stream:intermediate` — pre-tool text from `assistant` events that also contain `tool_use` blocks (shown as muted status text, not in bubble)
