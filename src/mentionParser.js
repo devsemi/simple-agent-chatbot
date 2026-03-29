@@ -15,8 +15,8 @@ export function parseMentions(text, agents, activeAgentIds) {
   // Detect @all (case-insensitive)
   const hasAll = /(?<!\w)@all(?!\w)/i.test(text)
 
-  if (hasAll && activeAgentIds && activeAgentIds.length > 0) {
-    targetAgentIds = [...activeAgentIds]
+  if (hasAll) {
+    targetAgentIds = agents.filter(a => !a.deletedAt).map(a => a.id)
   } else {
     // Routing pattern: @Name (any @-token that isn't @all)
     const routeRegex = /(?<!\w)@(\w[\w-]*)(?!\w)/g

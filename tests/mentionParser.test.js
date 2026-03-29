@@ -39,9 +39,19 @@ describe('parseMentions — routing mentions', () => {
 })
 
 describe('parseMentions — @all', () => {
-  it('expands @all to all activeAgentIds', () => {
+  it('expands @all to all non-deleted agents in roster', () => {
     const result = parseMentions('@all what do you think', agents, activeAgentIds)
     expect(result.targetAgentIds).toEqual(['a1', 'a2', 'a3'])
+  })
+
+  it('@all works with empty activeAgentIds (new conversation)', () => {
+    const result = parseMentions('@all what do you think', agents, [])
+    expect(result.targetAgentIds).toEqual(['a1', 'a2', 'a3'])
+  })
+
+  it('@all excludes soft-deleted agents', () => {
+    const result = parseMentions('@all hello', agents, [])
+    expect(result.targetAgentIds).not.toContain('a4')
   })
 
   it('@all takes precedence over individual mentions (no duplicates)', () => {
@@ -50,7 +60,7 @@ describe('parseMentions — @all', () => {
   })
 
   it('@all is case-insensitive', () => {
-    const result = parseMentions('@ALL hello', agents, activeAgentIds)
+    const result = parseMentions('@ALL hello', agents, [])
     expect(result.targetAgentIds).toEqual(['a1', 'a2', 'a3'])
   })
 

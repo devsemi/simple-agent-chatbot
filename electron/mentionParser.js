@@ -8,8 +8,8 @@ function parseMentions(text, agents, activeAgentIds) {
 
   const hasAll = /(?<!\w)@all(?!\w)/i.test(text)
 
-  if (hasAll && activeAgentIds && activeAgentIds.length > 0) {
-    targetAgentIds = [...activeAgentIds]
+  if (hasAll) {
+    targetAgentIds = agents.filter(a => !a.deletedAt).map(a => a.id)
   } else {
     const routeRegex = /(?<!\w)@(\w[\w-]*)(?!\w)/g
     let match
