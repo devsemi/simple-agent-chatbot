@@ -84,6 +84,7 @@ function buildSharedTranscript(messages, agents, targetAgentName, historyCap) {
     }
   }
 
+  if (lines.length === 0) return ''
   return 'Conversation so far:\n\n' + lines.join('\n')
 }
 
@@ -147,7 +148,11 @@ function buildFullSystemPrompt({ summary, messages, agents, agentName, agentInst
     // Mode 2: no mark, multi-agent
     prompt += '\n\n<task>\n'
     prompt += "Answer the user's question. Other agents are also responding.\n"
-    prompt += 'You can see their responses in the transcript.\n'
+    if (transcript) {
+      prompt += 'You can see their responses in the transcript.\n'
+    } else {
+      prompt += 'Other agents are answering simultaneously.\n'
+    }
     prompt += '</task>'
   }
   // Mode 3: single agent, no mark — no <task> block

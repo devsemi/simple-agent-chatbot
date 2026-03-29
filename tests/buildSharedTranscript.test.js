@@ -64,12 +64,17 @@ describe('buildSharedTranscript', () => {
     expect(result).toContain('msg 24')
   })
 
-  it('starts with Conversation so far header', () => {
+  it('starts with Conversation so far header when messages exist', () => {
     const messages = [
       { role: 'user', content: 'hello' },
     ]
     const result = buildSharedTranscript(messages, agents, 'Architect', 20)
     expect(result.startsWith('Conversation so far:\n\n')).toBe(true)
+  })
+
+  it('returns empty string when no messages', () => {
+    const result = buildSharedTranscript([], agents, 'Architect', 20)
+    expect(result).toBe('')
   })
 
   it('resolves targetAgentIds to names via agents array', () => {
