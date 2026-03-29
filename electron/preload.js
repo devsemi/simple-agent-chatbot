@@ -15,8 +15,8 @@ contextBridge.exposeInMainWorld('api', {
   countAgentUsage: (agentId) => ipcRenderer.invoke('agents:count-usage', agentId),
 
   // Messaging — agents is an array of { id, name, instruction, model, avatar }
-  sendMessage: (id, message, summary, history, agents, pinnedMessages) =>
-    ipcRenderer.invoke('conversations:send-message', id, message, summary, history, agents, pinnedMessages),
+  sendMessage: (id, message, summary, history, agents, replyToMessageId) =>
+    ipcRenderer.invoke('conversations:send-message', id, message, summary, history, agents, replyToMessageId),
   generateSummary: (id, messages) =>
     ipcRenderer.invoke('conversations:generate-summary', id, messages),
 

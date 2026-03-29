@@ -1,14 +1,6 @@
 const { ipcMain, BrowserWindow } = require('electron')
 const storage = require('./storage')
-const { resolveCLI, buildFullSystemPrompt, sendMessage, generateSummary, generateDiscussionSummary } = require('./claude')
-const {
-  resolveCrossReferences,
-  buildRecapContent,
-  enforceTokenBudget,
-  formatDiscussionInjection,
-  deduplicatePinsAndRefs,
-  estimateTokens,
-} = require('./discussion')
+const { resolveCLI, buildFullSystemPrompt, computeHistoryCap, sendMessage, generateSummary } = require('./claude')
 const { parseMentions } = require('./mentionParser')
 
 const DEBUG = !!process.env.DEBUG_CLAUDE
@@ -43,136 +35,79 @@ ipcMain.handle('conversations:delete', (_e, id) => {
   return storage.deleteConversation(id)
 })
 
-ipcMain.handle('conversations:send-message', async (event, id, userMessage, summary, history, agents, pinnedMessages) => {
+ipcMain.handle('conversations:send-message', async (event, id, userMessage, summary, history, agents, replyToMessageId) => {
   validateId(id)
   const win = BrowserWindow.fromWebContents(event.sender)
   if (!win) return { ok: false, error: 'Window not found' }
 
-  // Guard against sending to a destroyed window during async streaming
   const safeSend = (channel, data) => {
     if (!win.isDestroyed()) win.webContents.send(channel, data)
   }
 
-  // agents is an array of { id, name, instruction, model, avatar }
-  // Enforce max agents cap
   const targetAgents = (agents || []).slice(0, MAX_AGENTS_PER_SEND)
   debugLog(`Send message to ${targetAgents.length} agent(s):`, targetAgents.map(a => `${a.name} (${a.model})`).join(', '))
   if (targetAgents.length === 0) {
     return { ok: false, error: 'No agents targeted' }
   }
 
-  // ── Discussion injection ──────────────────────────────
+  // Parse mentions for stdinText (routing stripped)
   const allAgentRoster = (storage.loadAgents().agents || [])
-  const parsed = parseMentions(userMessage, allAgentRoster)
+  const activeAgentIds = targetAgents.map(a => a.id)
+  const parsed = parseMentions(userMessage, allAgentRoster, activeAgentIds)
+  const stdinText = parsed.stdinText
 
-  // Resolve cross-references (search full history, not capped)
+  // Resolve reply-to message
   const fullMessages = history || []
-  const crossRefResult = resolveCrossReferences(
-    parsed.referencedAgentIds,
-    fullMessages,
-    allAgentRoster
-  )
-
-  // Build per-agent discussion content
-  const perAgentDiscussion = {}
-  for (const agent of targetAgents) {
-    let pins = (pinnedMessages || []).map(p => ({
-      agentId: p.agentId,
-      agentName: p.agentName,
-      content: p.content,
-      isOffline: !!allAgentRoster.find(a => a.id === p.agentId)?.deletedAt,
-    }))
-
-    let refs = crossRefResult.resolved
-
-    // Deduplicate pins vs refs
-    const deduped = deduplicatePinsAndRefs(pins, refs)
-    pins = deduped.pins
-    refs = deduped.refs
-
-    // Build recap content if /recap or agent is new to the conversation
-    let recap = []
-    const agentHasHistory = fullMessages.some(m => m.role === 'assistant' && m.agentId === agent.id)
-    const crossAgentDiscussionExists = fullMessages.some(m =>
-      m.role === 'assistant' && m.agentId !== agent.id
-    )
-
-    if (parsed.hasRecap || (!agentHasHistory && crossAgentDiscussionExists)) {
-      const HISTORY_CAP = 20
-      const recentMessages = fullMessages.length > HISTORY_CAP
-        ? fullMessages.slice(-HISTORY_CAP)
-        : fullMessages
-      recap = buildRecapContent(agent.id, recentMessages, allAgentRoster)
+  let replyToMessage = null
+  if (replyToMessageId) {
+    replyToMessage = fullMessages.find(m => m.id === replyToMessageId)
+    if (!replyToMessage) {
+      // Fallback for old messages without id — match by timestamp
+      replyToMessage = fullMessages.find(m => m.timestamp === replyToMessageId)
     }
-
-    // Enforce token budget
-    const budget = enforceTokenBudget({ pins, refs, recap })
-
-    // If recap needs summarization, attempt async haiku summary
-    let recapSummary = null
-    if (budget.needsSummarization) {
-      const recapText = recap.map(r => `[${r.agentName}]: ${r.content}`).join('\n')
-      recapSummary = await generateDiscussionSummary(recapText)
-      // If summary generation failed, budget.recapBlocks has truncated fallback
-    }
-
-    // Build not-found notes for stdin
-    let stdinAppend = ''
-    for (const name of crossRefResult.notFound) {
-      stdinAppend += ` (Note: ${name} has not responded in this conversation.)`
-    }
-
-    // Check if this specific agent was self-referenced (target == reference in original text)
-    const selfRefRegex = new RegExp(`(?<!\\w)@${agent.name}'s`, 'i')
-    if (selfRefRegex.test(userMessage) && parsed.targetAgentIds.includes(agent.id)) {
-      stdinAppend += ' (Referring to your most recent response above)'
-    }
-
-    const discussionContent = formatDiscussionInjection({
-      pinnedBlocks: budget.pinnedBlocks,
-      refBlocks: budget.refBlocks,
-      recapBlocks: budget.recapBlocks,
-      recapSummary,
-    })
-
-    perAgentDiscussion[agent.id] = { discussionContent, stdinAppend }
   }
 
-  // Build per-agent system prompts (now with discussion injection)
+  // Dynamic history cap
+  const numActiveAgents = targetAgents.length
+  const historyCap = computeHistoryCap(numActiveAgents)
+
+  // Build per-agent system prompts
   const sentSystemPrompts = {}
   for (const agent of targetAgents) {
-    const disc = perAgentDiscussion[agent.id]
-    sentSystemPrompts[agent.id] = buildFullSystemPrompt(
-      summary, history || [], agent.name, agent.instruction, agent.id,
-      disc?.discussionContent || undefined
-    )
+    sentSystemPrompts[agent.id] = buildFullSystemPrompt({
+      summary,
+      messages: fullMessages,
+      agents: allAgentRoster,
+      agentName: agent.name,
+      agentInstruction: agent.instruction,
+      numActiveAgents,
+      replyToMessage,
+      historyCap,
+    })
   }
 
-  // Save user message to disk (single write, before any subprocess)
+  debugLog('System prompt for first agent:\n', sentSystemPrompts[targetAgents[0].id])
+  debugLog('Stdin:', stdinText)
+
+  // Save user message to disk
   await storage.appendMessage(id, {
     role: 'user',
     content: userMessage,
     timestamp: new Date().toISOString(),
-    targetAgentIds: targetAgents.map(a => a.id),
+    targetAgentIds: activeAgentIds,
+    replyToMessageId: replyToMessageId || undefined,
     sentSystemPrompts,
   })
 
-  // Use parsed stdinText (routing stripped, refs → bare names, /commands stripped)
-  const baseStdinMessage = parsed.stdinText
-
-  // Spawn parallel subprocesses — fire-and-forget pattern.
-  // Return immediately so the renderer's await resolves; results arrive via stream:* events.
+  // Spawn parallel subprocesses
   const promises = targetAgents.map(agent => {
     const agentId = agent.id
     const startTime = Date.now()
     const systemPrompt = sentSystemPrompts[agentId]
     const toolUses = []
 
-    const disc = perAgentDiscussion[agentId]
-    const agentStdin = baseStdinMessage + (disc?.stdinAppend || '')
-
     return sendMessage(
-      agentStdin,
+      stdinText,
       summary,
       history,
       (chunk) => safeSend('stream:chunk', { agentId, text: chunk }),
@@ -204,8 +139,6 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
     })
   })
 
-  // Return immediately — don't block the IPC call on subprocess completion.
-  // After all agents resolve, signal all-done to the renderer.
   Promise.allSettled(promises).then(() => {
     safeSend('stream:all-done')
   }).catch(() => {})
@@ -217,7 +150,7 @@ ipcMain.handle('conversations:generate-summary', (_e, id, messages) => {
   generateSummary(id, messages, (summary) => {
     storage.saveSummary(id, summary)
   })
-  return { ok: true } // fire-and-forget
+  return { ok: true }
 })
 
 ipcMain.handle('claude:check', () => {
