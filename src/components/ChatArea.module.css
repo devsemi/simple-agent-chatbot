@@ -343,9 +343,9 @@
   color: var(--text-secondary);
 }
 
-/* ── Pin button ───────────────────────────────────────────────── */
+/* ── Reply button ──────────────────────────────────────────── */
 
-.pinBtn {
+.replyBtn {
   position: absolute;
   top: 8px;
   right: 36px;
@@ -363,29 +363,10 @@
   z-index: 1;
 }
 
-.bubble:hover .pinBtn {
+.bubble:hover .replyBtn {
   opacity: 1;
 }
 
-.pinBtn:hover {
+.replyBtn:hover {
   color: var(--text-secondary);
-}
-
-.pinBtn.pinActive {
-  opacity: 1;
-  color: var(--accent);
-}
-
-/* ── Pinned bubble indicator ──────────────────────────────────── */
-
-.pinned {
-  border: 1px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
-}
-
-.pinnedBadge {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--accent);
-  letter-spacing: 0.05em;
 }
