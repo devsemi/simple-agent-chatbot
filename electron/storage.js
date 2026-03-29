@@ -103,6 +103,7 @@ function deleteConversation(id) {
 function appendMessage(id, message) {
   return queueWrite(id, async () => {
     const conv = readConversation(id)
+    if (!message.id) message.id = uuidv4()
     conv.messages.push(message)
     const now = new Date().toISOString()
     conv.updatedAt = now
