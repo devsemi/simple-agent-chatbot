@@ -70,15 +70,10 @@ describe('parseMentions — @all', () => {
   })
 })
 
-describe('parseMentions — no referencedAgentIds or hasRecap', () => {
-  it('does not return referencedAgentIds', () => {
+describe('parseMentions — return shape', () => {
+  it('only returns targetAgentIds, stdinText, and strippedText', () => {
     const result = parseMentions("@Critic evaluate @Architect's answer", agents, activeAgentIds)
-    expect(result.referencedAgentIds).toBeUndefined()
-  })
-
-  it('does not return hasRecap', () => {
-    const result = parseMentions('@Critic /recap summarize', agents, activeAgentIds)
-    expect(result.hasRecap).toBeUndefined()
+    expect(Object.keys(result).sort()).toEqual(['stdinText', 'strippedText', 'targetAgentIds'])
   })
 })
 
