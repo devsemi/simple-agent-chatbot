@@ -409,4 +409,8 @@ function generateSummary(conversationId, existingSummary, newMessages, onSuccess
   })
 }
 
-module.exports = { resolveCLI, estimateTokens, computeTokenBudgetCap, buildSharedTranscript, buildFullSystemPrompt, sendMessage, generateSummary, INJECTION_GUARD }
+function checkCLI() {
+  return !!resolveCLI()
+}
+
+module.exports = { resolveCLI, checkCLI, estimateTokens, computeTokenBudgetCap, buildSharedTranscript, buildFullSystemPrompt, sendMessage, generateSummary, INJECTION_GUARD }

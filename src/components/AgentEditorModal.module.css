@@ -136,6 +136,11 @@
   border-color: var(--text-muted);
 }
 
+.modelBtn.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .modelBtn.active {
   background: var(--user-bubble-bg);
   border-color: var(--accent);

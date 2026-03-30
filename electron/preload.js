@@ -55,8 +55,8 @@ contextBridge.exposeInMainWorld('api', {
     return () => ipcRenderer.removeListener('stream:all-done', listener)
   },
 
-  // Claude CLI check
-  checkClaude: () => ipcRenderer.invoke('claude:check'),
+  // Provider CLI checks
+  checkProviders: () => ipcRenderer.invoke('providers:check'),
 
   // Config
   getThresholds: () => ipcRenderer.invoke('config:thresholds'),

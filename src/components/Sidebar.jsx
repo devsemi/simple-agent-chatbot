@@ -130,7 +130,10 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
               <div className={styles.agentInfo}>
                 <div className={styles.agentName}>{agent.name}</div>
               </div>
-              <div className={styles.agentModel}>{agent.model}</div>
+              <div className={styles.agentModel}>
+                {agent.provider === 'codex' && <span className={styles.providerTag}>codex</span>}
+                {agent.model}
+              </div>
             </div>
           ))}
           {liveAgents.length === 0 && (

@@ -208,7 +208,15 @@ function loadAgents() {
     fs.writeFileSync(AGENTS_PATH, JSON.stringify(data, null, 2), 'utf8')
     return data
   }
-  return JSON.parse(fs.readFileSync(AGENTS_PATH, 'utf8'))
+  const data = JSON.parse(fs.readFileSync(AGENTS_PATH, 'utf8'))
+  const config = require('./config')
+  for (const agent of data.agents || []) {
+    agent.provider = agent.provider || 'claude'
+    if (!config.PROVIDER_MODELS[agent.provider]) agent.provider = 'claude'
+    const validModels = config.PROVIDER_MODELS[agent.provider]
+    if (!validModels.includes(agent.model)) agent.model = config.PROVIDER_DEFAULT_MODEL[agent.provider]
+  }
+  return data
 }
 
 function saveAgents(data) {

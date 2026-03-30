@@ -238,6 +238,15 @@
   flex-shrink: 0;
 }
 
+.providerTag {
+  background: var(--surface-hover);
+  border-radius: 3px;
+  padding: 1px 4px;
+  margin-right: 4px;
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
 .agentEmpty {
   padding: 12px 10px;
   font-size: 12px;

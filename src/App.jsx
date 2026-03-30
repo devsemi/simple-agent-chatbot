@@ -20,7 +20,7 @@ export default function App() {
   const [intermediateTexts, setIntermediateTexts] = useState({}) // { [agentId]: string } pre-tool text
   const [replyToMessage, setReplyToMessage] = useState(null)  // { id, agentName, agentAvatar, content, contentPreview }
 
-  const [claudeFound, setClaudeFound] = useState(true)
+  const [providerStatus, setProviderStatus] = useState({ claude: true, codex: false })
   const [rateLimitBanner, setRateLimitBanner] = useState(null)
   const [thresholds, setThresholds] = useState(null)
   const [runKey, setRunKey] = useState(0)
@@ -35,7 +35,7 @@ export default function App() {
       console.error('window.api is not defined — must run inside Electron')
       return
     }
-    window.api.checkClaude().then(({ found }) => setClaudeFound(found))
+    window.api.checkProviders().then(setProviderStatus)
     window.api.loadAgents().then((data) => {
       setAgents(data.agents || [])
     })
@@ -248,7 +248,7 @@ export default function App() {
       message,
       convSummary,
       convMessages,
-      targetAgents.map(a => ({ id: a.id, name: a.name, instruction: a.instruction, model: a.model, avatar: a.avatar })),
+      targetAgents.map(a => ({ id: a.id, name: a.name, instruction: a.instruction, model: a.model, avatar: a.avatar, provider: a.provider || 'claude' })),
       replyToMessage?.id || null
     )
 
@@ -257,7 +257,7 @@ export default function App() {
     setRunKey(k => k + 1)
   }, [selected, streaming, agents, replyToMessage])
 
-  if (!claudeFound) {
+  if (!providerStatus.claude) {
     return (
       <div className={styles.errorScreen}>
         <h2>Claude CLI not found</h2>
@@ -324,6 +324,7 @@ export default function App() {
         <AgentEditorModal
           agent={editingAgent}
           existingNames={liveAgents.map(a => a.name)}
+          providerStatus={providerStatus}
           onSave={handleSaveAgent}
           onDelete={editingAgent ? () => handleDeleteAgent(editingAgent.id) : undefined}
           onClose={() => { setAgentEditorOpen(false); setEditingAgent(null) }}

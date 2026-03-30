@@ -3,13 +3,22 @@ import styles from './AgentEditorModal.module.css'
 import AVATARS from '../avatars.jsx'
 import { randomUUID } from '../idUtil.js'
 
-const MODELS = ['haiku', 'sonnet', 'opus']
+const PROVIDER_MODELS = {
+  claude: ['haiku', 'sonnet', 'opus'],
+  codex: ['gpt-5.4-mini', 'gpt-5.3-codex', 'gpt-5.4'],
+}
+const PROVIDER_DEFAULT_MODEL = {
+  claude: 'sonnet',
+  codex: 'gpt-5.3-codex',
+}
+const PROVIDERS = ['claude', 'codex']
 const NAME_RE = /^[\w-]+$/ // alphanumeric + underscore + hyphen, no spaces
 
-export default function AgentEditorModal({ agent, existingNames, onSave, onDelete, onClose }) {
+export default function AgentEditorModal({ agent, existingNames, providerStatus, onSave, onDelete, onClose }) {
   const isNew = !agent
   const [name, setName] = useState(agent?.name || '')
   const [instruction, setInstruction] = useState(agent?.instruction || '')
+  const [provider, setProvider] = useState(agent?.provider || 'claude')
   const [model, setModel] = useState(agent?.model || 'sonnet')
   const [avatar, setAvatar] = useState(agent?.avatar || 'bot')
 
@@ -33,6 +42,11 @@ export default function AgentEditorModal({ agent, existingNames, onSave, onDelet
   if (trimmedName && !nameValid) nameError = 'Letters, numbers, _ and - only. No spaces.'
   else if (trimmedName && !nameUnique) nameError = 'Name already taken.'
 
+  function handleProviderChange(newProvider) {
+    setProvider(newProvider)
+    setModel(PROVIDER_DEFAULT_MODEL[newProvider])
+  }
+
   function handleSave() {
     if (!canSave) return
     const base = agent || { id: randomUUID() }
@@ -40,6 +54,7 @@ export default function AgentEditorModal({ agent, existingNames, onSave, onDelet
       ...base,
       name: trimmedName.length > 40 ? trimmedName.slice(0, 40) : trimmedName,
       instruction,
+      provider,
       model,
       avatar,
     })
@@ -86,9 +101,29 @@ export default function AgentEditorModal({ agent, existingNames, onSave, onDelet
           </div>
 
           <div>
+            <div className={styles.label}>Provider</div>
+            <div className={styles.modelRow}>
+              {PROVIDERS.map(p => {
+                const available = providerStatus?.[p] !== false
+                return (
+                  <button
+                    key={p}
+                    className={[styles.modelBtn, provider === p && styles.active, !available && styles.disabled].filter(Boolean).join(' ')}
+                    onClick={() => available && handleProviderChange(p)}
+                    disabled={!available}
+                    title={!available ? `${p} CLI not found` : ''}
+                  >
+                    {p}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div>
             <div className={styles.label}>Model</div>
             <div className={styles.modelRow}>
-              {MODELS.map(m => (
+              {PROVIDER_MODELS[provider].map(m => (
                 <button
                   key={m}
                   className={[styles.modelBtn, model === m && styles.active].filter(Boolean).join(' ')}

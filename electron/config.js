@@ -2,6 +2,16 @@
 // Restart the app after editing.
 
 module.exports = {
+  // Provider configuration
+  PROVIDER_MODELS: {
+    claude: ['haiku', 'sonnet', 'opus'],
+    codex: ['gpt-5.4-mini', 'gpt-5.3-codex', 'gpt-5.4'],
+  },
+  PROVIDER_DEFAULT_MODEL: {
+    claude: 'sonnet',
+    codex: 'gpt-5.3-codex',
+  },
+
   // Token-budget history cap: walks backward from most recent message, accumulating
   // estimateTokens(chars/4) until HISTORY_TOKEN_BUDGET is reached. Short messages →
   // more history fits; long messages → fewer but substantive. Minimum HISTORY_MSG_MIN
@@ -17,7 +27,8 @@ module.exports = {
   // Summary generation timeout (ms)
   SUMMARY_TIMEOUT_MS: 30000,
 
-  // Model used for summary generation
+  // Summary provider and model
+  SUMMARY_PROVIDER: 'claude',
   SUMMARY_MODEL: 'haiku',
 
   // Summary prompt templates. Placeholders: {formatted}, {existingSummary}
