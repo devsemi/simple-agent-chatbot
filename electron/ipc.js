@@ -185,3 +185,8 @@ ipcMain.handle('conversations:update-agents', async (_e, id, activeAgentIds) => 
   await storage.updateConversationAgents(id, activeAgentIds)
   return { ok: true }
 })
+
+ipcMain.handle('config:thresholds', () => ({
+  summaryTokenThreshold: config.SUMMARY_TOKEN_THRESHOLD,
+  summaryMsgThreshold: config.SUMMARY_MSG_THRESHOLD,
+}))

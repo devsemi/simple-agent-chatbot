@@ -57,4 +57,7 @@ contextBridge.exposeInMainWorld('api', {
 
   // Claude CLI check
   checkClaude: () => ipcRenderer.invoke('claude:check'),
+
+  // Config
+  getThresholds: () => ipcRenderer.invoke('config:thresholds'),
 })

@@ -22,6 +22,7 @@ export default function App() {
 
   const [claudeFound, setClaudeFound] = useState(true)
   const [rateLimitBanner, setRateLimitBanner] = useState(null)
+  const [thresholds, setThresholds] = useState(null)
 
   // Agent roster
   const [agents, setAgents] = useState([])                    // full roster (all agents incl. deleted)
@@ -37,6 +38,7 @@ export default function App() {
     window.api.loadAgents().then((data) => {
       setAgents(data.agents || [])
     })
+    window.api.getThresholds().then(setThresholds)
     loadList()
   }, [])
 
@@ -288,6 +290,7 @@ export default function App() {
             onRename={handleRename}
             onDelete={handleDelete}
             onAddAgent={handleAddAgentToConversation}
+            thresholds={thresholds}
           />
           <ChatArea
             conversation={selected}
