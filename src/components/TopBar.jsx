@@ -13,7 +13,7 @@ function formatTokens(t) {
   return `~${t}t`
 }
 
-export default function TopBar({ conversation, agents, onRename, onDelete, onAddAgent }) {
+export default function TopBar({ conversation, agents, onRename, onDelete, onAddAgent, thresholds }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [renaming, setRenaming] = useState(false)
@@ -164,6 +164,8 @@ export default function TopBar({ conversation, agents, onRename, onDelete, onAdd
         const summaryTokens = Math.ceil((conversation.summary || '').length / 4)
         const isFresh = !conversation.summaryStale && foldCount > 0
         const isStale = !!conversation.summaryStale
+        const unsummarizedCount = msgs.length - coveredCount
+        const unsummarizedTokens = estimateTokens(msgs.slice(coveredCount))
 
         return (
           <div className={styles.statsBar}>
@@ -199,6 +201,26 @@ export default function TopBar({ conversation, agents, onRename, onDelete, onAdd
                 <span className={styles.statDot}>·</span>
                 {isFresh && <span className={styles.freshLabel}>fresh</span>}
                 {isStale && <span className={styles.staleLabel}>stale</span>}
+              </>
+            )}
+
+            {/* Group 3: unsummarized thresholds */}
+            {thresholds && (
+              <>
+                <span className={styles.statPipe}>│</span>
+                <span className={styles.stat}>
+                  <span className={styles.statLabel}>unsummarized</span>
+                  <span className={styles.statValue}>
+                    {formatTokens(unsummarizedTokens)}/{formatTokens(thresholds.summaryTokenThreshold)}
+                  </span>
+                </span>
+                <span className={styles.statDot}>·</span>
+                <span className={styles.stat}>
+                  <span className={styles.statValue}>
+                    {unsummarizedCount}/{thresholds.summaryMsgThreshold}
+                  </span>
+                  <span className={styles.statLabel}>msgs</span>
+                </span>
               </>
             )}
           </div>
