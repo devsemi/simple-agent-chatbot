@@ -66,10 +66,12 @@ export default function App() {
   }
 
   function handleSetReplyTo(msg) {
+    const agent = agents.find(a => a.id === msg.agentId)
     setReplyToMessage({
       id: msg.timestamp || msg.id,
       agentName: msg.agentName || 'Agent',
       agentAvatar: msg.agentAvatar || 'bot',
+      agentProvider: agent?.provider || 'claude',
       content: msg.content || '',
       contentPreview: (msg.content || '').slice(0, 60) + ((msg.content || '').length > 60 ? '…' : ''),
     })

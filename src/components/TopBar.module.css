@@ -130,12 +130,20 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--user-bubble-bg);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent);
   cursor: default;
+}
+
+.avatarClaude {
+  background: var(--provider-claude-bg);
+  color: var(--provider-claude-color);
+}
+
+.avatarCodex {
+  background: var(--provider-codex-bg);
+  color: var(--provider-codex-color);
 }
 
 .agentDot.offline {

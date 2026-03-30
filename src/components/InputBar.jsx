@@ -149,7 +149,7 @@ export default function InputBar({ disabled, onSend, agents, conversation, reply
         >
           <div className={styles.replyQuoteHeader}>
             <div className={styles.replyQuoteAgent}>
-              <div className={styles.replyQuoteAvatar}>
+              <div className={[styles.replyQuoteAvatar, replyToMessage.agentProvider === 'codex' ? styles.avatarCodex : styles.avatarClaude].join(' ')}>
                 {(AVATARS.find(a => a.key === replyToMessage.agentAvatar) || AVATARS[0]).icon}
               </div>
               <span className={styles.replyQuoteName}>{replyToMessage.agentName}</span>
@@ -179,11 +179,11 @@ export default function InputBar({ disabled, onSend, agents, conversation, reply
                 onMouseEnter={() => setAcIndex(i)}
               >
                 {agent.id === '__all__' ? (
-                  <div className={styles.acAvatar}>
+                  <div className={[styles.acAvatar, styles.avatarClaude].join(' ')}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                   </div>
                 ) : (
-                  <div className={styles.acAvatar}>
+                  <div className={[styles.acAvatar, agent.provider === 'codex' ? styles.avatarCodex : styles.avatarClaude].join(' ')}>
                     {(AVATARS.find(a => a.key === agent.avatar) || AVATARS[0]).icon}
                   </div>
                 )}

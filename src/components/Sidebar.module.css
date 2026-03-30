@@ -71,11 +71,9 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--user-bubble-bg);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent);
 }
 
 .stackDot svg {
@@ -210,12 +208,20 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--user-bubble-bg);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent);
   flex-shrink: 0;
+}
+
+.avatarClaude {
+  background: var(--provider-claude-bg);
+  color: var(--provider-claude-color);
+}
+
+.avatarCodex {
+  background: var(--provider-codex-bg);
+  color: var(--provider-codex-color);
 }
 
 .agentInfo {
@@ -238,13 +244,22 @@
   flex-shrink: 0;
 }
 
-.providerTag {
-  background: var(--surface-hover);
+.chipClaude {
+  background: var(--provider-claude-bg);
+  color: var(--provider-claude-color);
   border-radius: 3px;
   padding: 1px 4px;
   margin-right: 4px;
   font-size: 9px;
-  color: var(--text-muted);
+}
+
+.chipCodex {
+  background: var(--provider-codex-bg);
+  color: var(--provider-codex-color);
+  border-radius: 3px;
+  padding: 1px 4px;
+  margin-right: 4px;
+  font-size: 9px;
 }
 
 .agentEmpty {

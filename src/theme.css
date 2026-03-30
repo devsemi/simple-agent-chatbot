@@ -10,6 +10,12 @@
   --accent:           #8ab4f8;
   --user-bubble-bg:   #1e3a5f;
   --user-bubble-text: #c8e0ff;
+
+  /* Provider avatar colors */
+  --provider-claude-bg:    #2a1f1a;
+  --provider-claude-color:  #e8a468;
+  --provider-codex-bg:     #1a2a1f;
+  --provider-codex-color:   #68e8a4;
 }
 
 /* Inline code rendered by react-markdown */

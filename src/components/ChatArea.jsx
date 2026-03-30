@@ -62,10 +62,12 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
 
   function getAgentInfo(msg) {
     if (!msg.agentId) return null
+    const agent = allAgents.find(a => a.id === msg.agentId)
     return {
       name: msg.agentName || 'Agent',
       avatar: msg.agentAvatar || 'bot',
-      isOffline: !!allAgents.find(a => a.id === msg.agentId)?.deletedAt,
+      provider: agent?.provider || 'claude',
+      isOffline: !!agent?.deletedAt,
     }
   }
 
@@ -81,7 +83,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
           <div key={msgId} className={msg.role === 'user' ? styles.userRow : undefined}>
             {agentInfo && (
               <div className={[styles.agentHeader, agentInfo.isOffline && styles.offlineAgent].filter(Boolean).join(' ')}>
-                <div className={styles.agentBubbleAvatar}>
+                <div className={[styles.agentBubbleAvatar, agentInfo.provider === 'codex' ? styles.avatarCodex : styles.avatarClaude].join(' ')}>
                   {(AVATARS.find(a => a.key === agentInfo.avatar) || AVATARS[0]).icon}
                 </div>
                 <span className={styles.agentBubbleName}>{agentInfo.name}</span>
@@ -162,12 +164,13 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
         const agent = allAgents.find(a => a.id === agentId)
         const agentName = agent?.name || 'Agent'
         const agentAvatar = agent?.avatar || 'bot'
+        const agentProvider = agent?.provider || 'claude'
         if (!text && !error) return null
 
         return (
           <div key={`done-${agentId}`}>
             <div className={styles.agentHeader}>
-              <div className={styles.agentBubbleAvatar}>
+              <div className={[styles.agentBubbleAvatar, agentProvider === 'codex' ? styles.avatarCodex : styles.avatarClaude].join(' ')}>
                 {(AVATARS.find(a => a.key === agentAvatar) || AVATARS[0]).icon}
               </div>
               <span className={styles.agentBubbleName}>{agentName}</span>
@@ -194,11 +197,12 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
         const agent = allAgents.find(a => a.id === agentId)
         const agentName = agent?.name || 'Agent'
         const agentAvatar = agent?.avatar || 'bot'
+        const agentProvider = agent?.provider || 'claude'
 
         return (
           <div key={`stream-${agentId}`}>
             <div className={styles.agentHeader}>
-              <div className={styles.agentBubbleAvatar}>
+              <div className={[styles.agentBubbleAvatar, agentProvider === 'codex' ? styles.avatarCodex : styles.avatarClaude].join(' ')}>
                 {(AVATARS.find(a => a.key === agentAvatar) || AVATARS[0]).icon}
               </div>
               <span className={styles.agentBubbleName}>{agentName}</span>

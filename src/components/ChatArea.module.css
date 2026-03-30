@@ -81,11 +81,19 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--user-bubble-bg);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent);
+}
+
+.avatarClaude {
+  background: var(--provider-claude-bg);
+  color: var(--provider-claude-color);
+}
+
+.avatarCodex {
+  background: var(--provider-codex-bg);
+  color: var(--provider-codex-color);
 }
 
 .agentBubbleAvatar svg {
@@ -124,7 +132,7 @@
 
 .bubbleGroup {
   max-width: 75%;
-  display: flex;
+  display: inline-flex;
   flex-direction: column;
 }
 
