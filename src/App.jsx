@@ -67,9 +67,11 @@ export default function App() {
 
   function handleSetReplyTo(msg) {
     setReplyToMessage({
-      id: msg.id || msg.timestamp,  // fallback for old messages
-      agentName: msg.agentName || 'Assistant',
-      contentPreview: msg.content.length > 60 ? msg.content.slice(0, 60) + '…' : msg.content,
+      id: msg.timestamp || msg.id,
+      agentName: msg.agentName || 'Agent',
+      agentAvatar: msg.agentAvatar || 'bot',
+      content: msg.content || '',
+      contentPreview: (msg.content || '').slice(0, 60) + ((msg.content || '').length > 60 ? '…' : ''),
     })
   }
 

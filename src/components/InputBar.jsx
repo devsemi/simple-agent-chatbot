@@ -7,6 +7,11 @@ export default function InputBar({ disabled, onSend, agents, conversation, reply
   const [value, setValue] = useState('')
   const composing = useRef(false)
   const textareaRef = useRef(null)
+  const [replyExpanded, setReplyExpanded] = useState(false)
+
+  useEffect(() => {
+    setReplyExpanded(false)
+  }, [replyToMessage?.id])
 
   // Autocomplete state
   const [acOpen, setAcOpen] = useState(false)
@@ -139,13 +144,27 @@ export default function InputBar({ disabled, onSend, agents, conversation, reply
   return (
     <div className={styles.root}>
       {replyToMessage && (
-        <div className={styles.replyChip}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="9 17 4 12 9 7" />
-            <path d="M20 18v-2a4 4 0 0 0-4-4H4" />
-          </svg>
-          <span>Re: [{replyToMessage.agentName}] &ldquo;{replyToMessage.contentPreview}&rdquo;</span>
-          <button className={styles.replyClearBtn} onClick={onClearReplyTo} title="Cancel reply">&times;</button>
+        <div
+          className={[styles.replyQuote, replyExpanded && styles.replyQuoteExpanded].filter(Boolean).join(' ')}
+        >
+          <div className={styles.replyQuoteHeader}>
+            <div className={styles.replyQuoteAgent}>
+              <div className={styles.replyQuoteAvatar}>
+                {(AVATARS.find(a => a.key === replyToMessage.agentAvatar) || AVATARS[0]).icon}
+              </div>
+              <span className={styles.replyQuoteName}>{replyToMessage.agentName}</span>
+            </div>
+            <button className={styles.replyQuoteClose} onClick={onClearReplyTo} title="Cancel reply">&times;</button>
+          </div>
+          <div
+            className={styles.replyQuoteBody}
+            onClick={() => setReplyExpanded(prev => !prev)}
+          >
+            {replyToMessage.content}
+          </div>
+          {!replyExpanded && (
+            <div className={styles.replyQuoteHint}>Click to expand</div>
+          )}
         </div>
       )}
       <div className={styles.row}>
