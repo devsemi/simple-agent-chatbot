@@ -115,7 +115,7 @@ Timestamps are UTC in storage, displayed as local time in UI.
    - `stream:intermediate` — pre-tool text from `assistant` events that also contain `tool_use` blocks (shown as muted status text, not in bubble)
    - `stream:tool-start` — tool name (shows "Searching the web…" / "Fetching page…")
    - `stream:rate-limit` — rate limit info; renderer shows a timed banner
-5. On `result` event per agent: saves authoritative assistant response to disk (with `toolUses` array if any), emits `stream:end` with agent id. Agent moves from `pendingAgentIds` to `finishedAgentIds` — its streamed text stays visible as a static bubble until disk reload
+5. On `result` event per agent: strips any intermediate (pre-tool) text from the authoritative result before saving to disk (with `toolUses` array if any), emits `stream:end` with agent id. Agent moves from `pendingAgentIds` to `finishedAgentIds` — its streamed text stays visible as a static bubble until disk reload
 6. After all agents finish: main process evaluates hybrid summary trigger (token threshold OR message count threshold) and fires `generateSummary` if needed (with pending-refresh support for in-flight jobs); emits `stream:all-done`; renderer reloads conversation from disk to update UI
 
 ## Security
@@ -163,7 +163,7 @@ Rules derived from bugs found during development. Check these before shipping ch
 
 4. **Never remove an item from a render list if its replacement hasn't loaded yet.** Removing an agent from `pendingAgentIds` on `stream:end` makes its bubble vanish, but the authoritative message from disk isn't loaded until `stream:all-done`. Use a transition state (`finishedAgentIds`) to keep the content visible during the gap.
 
-5. **Pre-tool text is status, not response.** `assistant` events that contain `tool_use` blocks often include throwaway text like "Let me search for that." Send it via a separate channel (`stream:intermediate`) and render it as muted status text — never append it to `streamingTexts` or it will pollute the bubble until the disk reload overwrites it.
+5. **Pre-tool text is status, not response — strip it from the result too.** `assistant` events that contain `tool_use` blocks often include throwaway text like "Let me search for that." Send it via a separate channel (`stream:intermediate`) and render it as muted status text — never append it to `streamingTexts`. Crucially, the CLI's `result` event concatenates all text blocks across all turns, including pre-tool text. Track intermediate chunks and strip them from `event.result` before saving, or they will appear in the persisted bubble.
 
 ### Summary & Config
 
@@ -181,4 +181,4 @@ Rules derived from bugs found during development. Check these before shipping ch
 
 ## Known Issues
 
-1. **`numActiveAgents` uses per-message target count, not conversation-level count.** `ipc.js:71` sets `numActiveAgents = targetAgents.length` (agents targeted by this message). When @mentioning one agent in a multi-agent conversation, this causes: (a) `<discussion-rules>` to be skipped, (b) `<task>` block to be skipped, (c) history cap to use single-agent formula (60 instead of 20–30). Fix: use the conversation's `activeAgentIds.length` instead.
+1. **`numActiveAgents` uses per-message target count, not conversation-level count.** `ipc.js:72` sets `numActiveAgents = targetAgents.length` (agents targeted by this message). When @mentioning one agent in a multi-agent conversation, this causes: (a) `<discussion-rules>` to be skipped, (b) `<task>` block to be skipped. History cap is unaffected (token-budget cap doesn't depend on agent count). Fix: use the conversation's `activeAgentIds.length` instead.

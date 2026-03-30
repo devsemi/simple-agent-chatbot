@@ -214,6 +214,7 @@ function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onTool
     proc.stdin.end()
 
     let buffer = ''
+    const intermediateChunks = [] // track pre-tool text to strip from result
 
     proc.stdout.setEncoding('utf8')
     proc.stdout.on('data', (data) => {
@@ -232,6 +233,7 @@ function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onTool
               if (block.type === 'text' && block.text) {
                 if (hasToolUse && onIntermediateText) {
                   debugLog(`Intermediate text: "${block.text.slice(0, 100)}${block.text.length > 100 ? '…' : ''}"`)
+                  intermediateChunks.push(block.text)
                   onIntermediateText(block.text)
                 } else {
                   onChunk(block.text)
@@ -251,8 +253,15 @@ function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onTool
               debugLog(`Result: ERROR —`, event.result)
               reject(new Error(event.result || 'Claude returned an error'))
             } else {
-              debugSection('RESULT', event.result.slice(0, 500) + (event.result.length > 500 ? '\n… (truncated)' : ''))
-              resolve(event.result)
+              // Strip intermediate (pre-tool) text from the result
+              let cleaned = event.result
+              for (const chunk of intermediateChunks) {
+                const idx = cleaned.indexOf(chunk)
+                if (idx !== -1) cleaned = cleaned.slice(0, idx) + cleaned.slice(idx + chunk.length)
+              }
+              cleaned = cleaned.replace(/^\n+/, '') // trim leading newlines left by stripping
+              debugSection('RESULT', cleaned.slice(0, 500) + (cleaned.length > 500 ? '\n… (truncated)' : ''))
+              resolve(cleaned)
             }
           }
         } catch {
