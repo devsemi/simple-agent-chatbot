@@ -23,6 +23,7 @@ export default function App() {
   const [claudeFound, setClaudeFound] = useState(true)
   const [rateLimitBanner, setRateLimitBanner] = useState(null)
   const [thresholds, setThresholds] = useState(null)
+  const [runKey, setRunKey] = useState(0)
 
   // Agent roster
   const [agents, setAgents] = useState([])                    // full roster (all agents incl. deleted)
@@ -251,6 +252,7 @@ export default function App() {
 
     // Clear reply-to after sending
     setReplyToMessage(null)
+    setRunKey(k => k + 1)
   }, [selected, streaming, agents, replyToMessage])
 
   if (!claudeFound) {
@@ -304,6 +306,7 @@ export default function App() {
             agents={agents}
             replyToMessage={replyToMessage}
             onSetReplyTo={handleSetReplyTo}
+            runKey={runKey}
           />
           <InputBar
             disabled={!selected || streaming}

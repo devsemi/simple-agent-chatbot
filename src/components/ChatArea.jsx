@@ -14,9 +14,32 @@ function MarkdownContent({ children }) {
   )
 }
 
-export default function ChatArea({ conversation, streamingTexts, streaming, searchStatuses, pendingAgentIds, finishedAgentIds, streamErrors, intermediateTexts, agents, replyToMessage, onSetReplyTo }) {
+export default function ChatArea({ conversation, streamingTexts, streaming, searchStatuses, pendingAgentIds, finishedAgentIds, streamErrors, intermediateTexts, agents, replyToMessage, onSetReplyTo, runKey }) {
   const bottomRef = useRef(null)
   const [copiedId, setCopiedId] = useState(null)
+  const [collapsedMap, setCollapsedMap] = useState({})
+
+  function toggleCollapse(msgId) {
+    setCollapsedMap(prev => ({ ...prev, [msgId]: !prev[msgId] }))
+  }
+
+  // Determine the "latest run" — last user message + all subsequent assistant messages
+  function getLatestRunStart(msgs) {
+    for (let i = msgs.length - 1; i >= 0; i--) {
+      if (msgs[i].role === 'user') return i
+    }
+    return 0
+  }
+
+  function isCollapsed(msgId, msgIndex) {
+    if (msgId in collapsedMap) return collapsedMap[msgId]
+    // Default: collapsed if before latest run, expanded if in latest run
+    return msgIndex < latestRunStart
+  }
+
+  useEffect(() => {
+    setCollapsedMap({})
+  }, [runKey])
 
   function handleCopy(e, msg, msgId) {
     e.stopPropagation()
@@ -27,6 +50,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
 
   const messages = conversation?.messages ?? []
   const allAgents = agents || []
+  const latestRunStart = getLatestRunStart(messages)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -51,6 +75,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
         const agentInfo = msg.role === 'assistant' ? getAgentInfo(msg) : null
         const msgId = msg.timestamp || i
         const canReply = msg.role === 'assistant' && !(pendingAgentIds || []).includes(msg.agentId)
+        const collapsed = msg.role === 'assistant' && isCollapsed(msgId, i)
 
         return (
           <div key={msgId} className={msg.role === 'user' ? styles.userRow : undefined}>
@@ -64,46 +89,67 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
               </div>
             )}
 
-            <div
-              className={[
-                styles.bubble,
-                styles[msg.role],
-              ].filter(Boolean).join(' ')}
-            >
-              {msg.role === 'user'
-                ? msg.content
-                : <>
-                    {canReply && (
-                      <button
-                        className={styles.replyBtn}
-                        onClick={(e) => { e.stopPropagation(); onSetReplyTo(msg) }}
-                        title="Reply to this message"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="9 17 4 12 9 7" />
-                          <path d="M20 18v-2a4 4 0 0 0-4-4H4" />
-                        </svg>
-                      </button>
-                    )}
-                    <button
-                      className={styles.copyBtn}
-                      onClick={(e) => handleCopy(e, msg, msgId)}
-                      title="Copy response"
-                    >
-                      {copiedId === msgId ? (
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                      ) : (
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <div className={styles.bubbleGroup}>
+              <div
+                className={[
+                  styles.bubble,
+                  styles[msg.role],
+                  collapsed && styles.collapsed,
+                ].filter(Boolean).join(' ')}
+              >
+                {msg.role === 'user'
+                  ? msg.content
+                  : <>
+                      <MarkdownContent>{msg.content}</MarkdownContent>
+                      {msg.duration_ms != null && !collapsed && (
+                        <div className={styles.duration}>
+                          {(msg.duration_ms / 1000).toFixed(1)}s
+                        </div>
                       )}
-                    </button>
-                    <MarkdownContent>{msg.content}</MarkdownContent>
-                    {msg.duration_ms != null && (
-                      <div className={styles.duration}>
-                        {(msg.duration_ms / 1000).toFixed(1)}s
-                      </div>
+                    </>
+                }
+              </div>
+              <div className={styles.actionBar}>
+                <button
+                  className={styles.actionBtn}
+                  onClick={(e) => handleCopy(e, msg, msgId)}
+                  title="Copy"
+                >
+                  {copiedId === msgId ? (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  ) : (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  )}
+                  <span>Copy</span>
+                </button>
+                {canReply && (
+                  <button
+                    className={styles.actionBtn}
+                    onClick={() => onSetReplyTo(msg)}
+                    title="Reply"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="9 17 4 12 9 7" />
+                      <path d="M20 18v-2a4 4 0 0 0-4-4H4" />
+                    </svg>
+                    <span>Reply</span>
+                  </button>
+                )}
+                {msg.role === 'assistant' && (
+                  <button
+                    className={[styles.actionBtn, styles.collapseBtn].filter(Boolean).join(' ')}
+                    onClick={() => toggleCollapse(msgId)}
+                    title={collapsed ? 'Show more' : 'Show less'}
+                  >
+                    {collapsed ? (
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    ) : (
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="18 15 12 9 6 15"/></svg>
                     )}
-                  </>
-              }
+                    <span>{collapsed ? 'Show more' : 'Show less'}</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )

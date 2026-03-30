@@ -29,7 +29,6 @@
   border-radius: 18px 18px 18px 4px;
   background: var(--surface);
   color: var(--text-primary);
-  position: relative;
 }
 
 /* Must be defined so styles['assistant'] returns a valid class token */
@@ -67,33 +66,6 @@
   font-size: 14px;
 }
 
-/* ── Copy button ───────────────────────────────────────────────── */
-
-.copyBtn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  opacity: 0;
-  background: var(--surface-hover);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 4px;
-  cursor: pointer;
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: opacity 150ms ease, color 150ms ease;
-  z-index: 1;
-}
-
-.bubble:hover .copyBtn {
-  opacity: 1;
-}
-
-.copyBtn:hover {
-  color: var(--text-secondary);
-}
 
 /* ── Agent bubble header ──────────────────────────────────── */
 
@@ -148,30 +120,69 @@
   font-size: 14px;
 }
 
-/* ── Reply button ──────────────────────────────────────────── */
+/* ── Bubble group wrapper ────────────────────────────────── */
 
-.replyBtn {
-  position: absolute;
-  top: 8px;
-  right: 36px;
-  opacity: 0;
-  background: var(--surface-hover);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 4px;
-  cursor: pointer;
-  color: var(--text-muted);
+.bubbleGroup {
+  max-width: 75%;
+  display: flex;
+  flex-direction: column;
+}
+
+.userRow .bubbleGroup {
+  align-items: flex-end;
+}
+
+/* Override bubble max-width since bubbleGroup constrains it */
+.bubbleGroup .bubble {
+  max-width: 100%;
+}
+
+/* ── Collapsed bubble ────────────────────────────────────── */
+
+.collapsed {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Hide markdown-body block-level margins when collapsed to keep clamp tight */
+.collapsed .markdown-body > :first-child {
+  margin-top: 0;
+}
+
+/* ── Action bar below bubble ─────────────────────────────── */
+
+.actionBar {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 2px 4px;
+  justify-content: flex-end;
+}
+
+.actionBtn {
   display: flex;
   align-items: center;
-  justify-content: center;
-  transition: opacity 150ms ease, color 150ms ease;
-  z-index: 1;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: color 150ms ease;
 }
 
-.bubble:hover .replyBtn {
-  opacity: 1;
-}
-
-.replyBtn:hover {
+.actionBtn:hover {
   color: var(--text-secondary);
+}
+
+.collapseBtn {
+  color: var(--accent);
+}
+
+.collapseBtn:hover {
+  color: var(--accent);
+  filter: brightness(1.2);
 }
