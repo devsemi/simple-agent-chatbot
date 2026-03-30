@@ -140,15 +140,8 @@
 /* ── Collapsed bubble ────────────────────────────────────── */
 
 .collapsed {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+  max-height: 4.8em;   /* ~3 lines at line-height 1.6 */
   overflow: hidden;
-}
-
-/* Hide markdown-body block-level margins when collapsed to keep clamp tight */
-.collapsed :global(.markdown-body) > :first-child {
-  margin-top: 0;
 }
 
 /* ── Action bar below bubble ─────────────────────────────── */
