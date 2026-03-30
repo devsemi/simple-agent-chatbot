@@ -109,7 +109,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
                     </>
                 }
               </div>
-              <div className={styles.actionBar}>
+              {msg.role === 'assistant' && <div className={styles.actionBar}>
                 <button
                   className={styles.actionBtn}
                   onClick={(e) => handleCopy(e, msg, msgId)}
@@ -149,7 +149,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
                     <span>{collapsed ? 'Show more' : 'Show less'}</span>
                   </button>
                 )}
-              </div>
+              </div>}
             </div>
           </div>
         )

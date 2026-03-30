@@ -147,7 +147,7 @@
 }
 
 /* Hide markdown-body block-level margins when collapsed to keep clamp tight */
-.collapsed .markdown-body > :first-child {
+.collapsed :global(.markdown-body) > :first-child {
   margin-top: 0;
 }
 

@@ -18,7 +18,7 @@ export default function App() {
   const [finishedAgentIds, setFinishedAgentIds] = useState([]) // agents done streaming, awaiting disk reload
   const [streamErrors, setStreamErrors] = useState({})        // { [agentId]: string }
   const [intermediateTexts, setIntermediateTexts] = useState({}) // { [agentId]: string } pre-tool text
-  const [replyToMessage, setReplyToMessage] = useState(null)  // { id, agentName, contentPreview }
+  const [replyToMessage, setReplyToMessage] = useState(null)  // { id, agentName, agentAvatar, content, contentPreview }
 
   const [claudeFound, setClaudeFound] = useState(true)
   const [rateLimitBanner, setRateLimitBanner] = useState(null)
