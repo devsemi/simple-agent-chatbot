@@ -17,8 +17,6 @@ contextBridge.exposeInMainWorld('api', {
   // Messaging — agents is an array of { id, name, instruction, model, avatar }
   sendMessage: (id, message, summary, history, agents, replyToMessageId) =>
     ipcRenderer.invoke('conversations:send-message', id, message, summary, history, agents, replyToMessageId),
-  generateSummary: (id, existingSummary, newMessages, totalMessageCount) =>
-    ipcRenderer.invoke('conversations:generate-summary', id, existingSummary, newMessages, totalMessageCount),
 
   // Streaming events from main → renderer (all payloads are objects with agentId)
   onStreamChunk: (callback) => {

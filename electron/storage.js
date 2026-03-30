@@ -167,7 +167,10 @@ function saveSummary(id, summary, summarizedMessageCount, summaryStale) {
     const conv = readConversation(id)
     const now = new Date().toISOString()
     conv.summary = summary
-    if (summarizedMessageCount != null) conv.summarizedMessageCount = summarizedMessageCount
+    if (summarizedMessageCount != null) {
+      conv.summarizedMessageCount = summarizedMessageCount
+      conv.foldCount = (conv.foldCount || 0) + 1
+    }
     conv.summaryStale = !!summaryStale
     conv.updatedAt = now
     writeConversation(conv)

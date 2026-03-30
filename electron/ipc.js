@@ -1,7 +1,8 @@
 const { ipcMain, BrowserWindow } = require('electron')
 const storage = require('./storage')
-const { resolveCLI, buildFullSystemPrompt, computeHistoryCap, sendMessage, generateSummary } = require('./claude')
+const { resolveCLI, estimateTokens, computeTokenBudgetCap, buildFullSystemPrompt, sendMessage, generateSummary } = require('./claude')
 const { parseMentions } = require('./mentionParser')
+const config = require('./config')
 
 const DEBUG = !!process.env.DEBUG_CLAUDE
 function debugLog(...args) {
@@ -67,9 +68,9 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
     }
   }
 
-  // Dynamic history cap
+  // Token-budget history cap
   const numActiveAgents = targetAgents.length
-  const historyCap = computeHistoryCap(numActiveAgents)
+  const historyCap = computeTokenBudgetCap(fullMessages)
 
   // Build per-agent system prompts
   const systemPrompts = {}
@@ -138,20 +139,28 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
   })
 
   Promise.allSettled(promises).then(() => {
+    // Evaluate hybrid summary trigger before notifying renderer
+    const conv = storage.loadConversation(id)
+    const summarizedCount = conv.summarizedMessageCount || 0
+    const unsummarizedMessages = conv.messages.slice(summarizedCount)
+    const unsummarizedCount = unsummarizedMessages.length
+    let unsummarizedTokens = 0
+    for (const m of unsummarizedMessages) unsummarizedTokens += estimateTokens(m.content)
+
+    if (unsummarizedTokens > config.SUMMARY_TOKEN_THRESHOLD || unsummarizedCount > config.SUMMARY_MSG_THRESHOLD) {
+      debugLog(`Summary trigger: ${unsummarizedCount} msgs, ~${unsummarizedTokens}t unsummarized`)
+      generateSummary(
+        id,
+        conv.summary || '',
+        unsummarizedMessages,
+        (summary) => storage.saveSummary(id, summary, conv.messages.length, false),
+        () => storage.saveSummary(id, conv.summary || '', undefined, true)
+      )
+    }
+
     safeSend('stream:all-done')
   }).catch(() => {})
 
-  return { ok: true }
-})
-
-ipcMain.handle('conversations:generate-summary', (_e, id, existingSummary, newMessages, totalMessageCount) => {
-  generateSummary(
-    id,
-    existingSummary,
-    newMessages,
-    (summary) => storage.saveSummary(id, summary, totalMessageCount, false),
-    () => storage.saveSummary(id, existingSummary, undefined, true)
-  )
   return { ok: true }
 })
 

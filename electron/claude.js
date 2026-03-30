@@ -33,10 +33,25 @@ function resolveCLI() {
   }
 }
 
-// Dynamic history cap: scale inversely with agent count to control token usage.
-// Tunable via electron/config.js. Defaults: single agent 60, two agents 30, three 20.
-function computeHistoryCap(numActiveAgents) {
-  return Math.max(config.HISTORY_CAP_MIN, Math.floor(config.HISTORY_CAP_BASE / (numActiveAgents || 1)))
+// Estimate token count from text length (chars / 4).
+function estimateTokens(text) {
+  return Math.ceil((text || '').length / 4)
+}
+
+// Token-budget history cap: walks backward from most recent message, accumulating
+// estimated tokens until HISTORY_TOKEN_BUDGET is reached. Always includes at least
+// HISTORY_MSG_MIN messages. Returns the number of messages to include.
+function computeTokenBudgetCap(messages) {
+  const budget = config.HISTORY_TOKEN_BUDGET
+  const minMessages = config.HISTORY_MSG_MIN
+  let tokens = 0
+  let count = 0
+  for (let i = messages.length - 1; i >= 0; i--) {
+    tokens += estimateTokens(messages[i].content)
+    count++
+    if (count >= minMessages && tokens >= budget) break
+  }
+  return count
 }
 
 const INJECTION_GUARD =
@@ -255,12 +270,30 @@ function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onTool
   })
 }
 
-// Track per-conversation in-progress summary flags
+// Track per-conversation in-progress and pending-refresh flags
 const _summaryInProgress = {}
+const _summaryPendingRefresh = {}
+
+// Check if a pending refresh was queued while a summary was in flight.
+// Called after every completion path (success, failure, timeout, error).
+function _checkPendingRefresh(conversationId) {
+  const pending = _summaryPendingRefresh[conversationId]
+  if (!pending) return
+  delete _summaryPendingRefresh[conversationId]
+  debugLog('Summary: processing pending refresh for', conversationId)
+  // Re-read fresh data from storage to get latest messages
+  const storage = require('./storage')
+  const conv = storage.loadConversation(conversationId)
+  const summarizedCount = conv.summarizedMessageCount || 0
+  const unsummarizedMessages = conv.messages.slice(summarizedCount)
+  if (unsummarizedMessages.length > 0) {
+    generateSummary(conversationId, conv.summary || '', unsummarizedMessages, pending.onSuccess, pending.onFailure)
+  }
+}
 
 /**
  * Incremental fold summary generation. Sends existing summary + new messages only.
- * Skips if one is already running for this conversation.
+ * If one is already running, flags a pending refresh to re-trigger after completion.
  *
  * @param {string} conversationId
  * @param {string} existingSummary - current summary text, or '' for first-time
@@ -270,7 +303,8 @@ const _summaryInProgress = {}
  */
 function generateSummary(conversationId, existingSummary, newMessages, onSuccess, onFailure) {
   if (_summaryInProgress[conversationId]) {
-    debugLog('Summary already in progress for', conversationId)
+    debugLog('Summary already in progress for', conversationId, '— flagging pending refresh')
+    _summaryPendingRefresh[conversationId] = { onSuccess, onFailure }
     return
   }
   _summaryInProgress[conversationId] = true
@@ -296,15 +330,12 @@ function generateSummary(conversationId, existingSummary, newMessages, onSuccess
 
   let prompt
   if (existingSummary) {
-    prompt =
-      `Here is the current conversation summary:\n${existingSummary}\n\n` +
-      `Here are the new messages since that summary:\n${formatted}\n\n` +
-      `Produce an updated summary incorporating the new messages. Keep it to 3-5 sentences. ` +
-      `Preserve each participant's position and any unresolved disagreements. Be concise.`
+    prompt = config.SUMMARY_PROMPT_FOLD
+      .replace('{existingSummary}', existingSummary)
+      .replace('{formatted}', formatted)
   } else {
-    prompt =
-      `Summarize this conversation in 3-5 sentences. Preserve each ` +
-      `participant's position and any unresolved disagreements. Be concise.\n\n${formatted}`
+    prompt = config.SUMMARY_PROMPT_INITIAL
+      .replace('{formatted}', formatted)
   }
 
   debugLog(`Summary: starting for ${conversationId} (${newMessages.length} new messages, existing summary: ${existingSummary ? 'yes' : 'no'})`)
@@ -320,6 +351,7 @@ function generateSummary(conversationId, existingSummary, newMessages, onSuccess
     debugLog('Summary: TIMEOUT after', config.SUMMARY_TIMEOUT_MS, 'ms')
     delete _summaryInProgress[conversationId]
     if (onFailure) onFailure()
+    _checkPendingRefresh(conversationId)
   }, config.SUMMARY_TIMEOUT_MS)
 
   proc.stdin.write(prompt)
@@ -355,6 +387,7 @@ function generateSummary(conversationId, existingSummary, newMessages, onSuccess
       debugLog('Summary: FAILED — parse error. Raw output:', output.slice(0, 500))
       if (onFailure) onFailure()
     }
+    _checkPendingRefresh(conversationId)
   })
 
   proc.on('error', (err) => {
@@ -363,7 +396,8 @@ function generateSummary(conversationId, existingSummary, newMessages, onSuccess
     delete _summaryInProgress[conversationId]
     debugLog('Summary: FAILED — process error:', err.message)
     if (onFailure) onFailure()
+    _checkPendingRefresh(conversationId)
   })
 }
 
-module.exports = { resolveCLI, buildSharedTranscript, buildFullSystemPrompt, computeHistoryCap, sendMessage, generateSummary, INJECTION_GUARD }
+module.exports = { resolveCLI, estimateTokens, computeTokenBudgetCap, buildSharedTranscript, buildFullSystemPrompt, sendMessage, generateSummary, INJECTION_GUARD }

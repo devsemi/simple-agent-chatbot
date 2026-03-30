@@ -200,9 +200,21 @@
   opacity: 0.5;
 }
 
+.statPipe {
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0.4;
+  margin: 0 2px;
+}
+
+.freshLabel {
+  font-size: 11px;
+  color: #66bb6a;
+  letter-spacing: 0.03em;
+}
+
 .staleLabel {
   font-size: 11px;
   color: #e5a73b;
-  font-style: italic;
   letter-spacing: 0.03em;
 }

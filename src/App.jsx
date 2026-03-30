@@ -235,21 +235,6 @@ export default function App() {
       const conv = await window.api.loadConversation(convId)
       setSelected(conv)
       await loadList()
-
-      // Incremental fold summary: trigger when unsummarized messages exceed threshold.
-      // Constants must match electron/config.js (HISTORY_CAP_MIN=20, HISTORY_CAP_BASE=60, SUMMARY_THRESHOLD_MIN=10).
-      if (conv.messages.length > 0) {
-        const summarizedCount = conv.summarizedMessageCount || 0
-        const unsummarized = conv.messages.length - summarizedCount
-        const activeCount = (conv.activeAgentIds || []).length || 1
-        // Must match electron/config.js (HISTORY_CAP_MIN=20, HISTORY_CAP_BASE=60, SUMMARY_THRESHOLD_MIN=10)
-        const historyCap = Math.max(20, Math.floor(60 / activeCount))
-        const summaryThreshold = Math.max(10, Math.floor(historyCap / 2))
-        if (unsummarized > summaryThreshold) {
-          const newMessages = conv.messages.slice(summarizedCount)
-          window.api.generateSummary(convId, conv.summary || '', newMessages, conv.messages.length)
-        }
-      }
     })
 
     // Fire off the send — returns immediately after user message is saved

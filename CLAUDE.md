@@ -36,13 +36,13 @@ The app has two processes that communicate via IPC:
 | `electron/preload.js` | `window.api` IPC bridge |
 | `electron/ipc.js` | All `ipcMain.handle` registrations |
 | `electron/storage.js` | Read/write conversation JSON files, index, and agent profiles |
-| `electron/config.js` | Tunable parameters: history cap, summary threshold, summary timeout, summary model |
-| `electron/claude.js` | CLI path resolution, `buildSharedTranscript`, `buildFullSystemPrompt` (6-section layout), message subprocess, summary subprocess |
+| `electron/config.js` | Tunable parameters: history token budget, summary trigger thresholds, summary timeout, summary model, summary prompt templates |
+| `electron/claude.js` | CLI path resolution, `estimateTokens`, `computeTokenBudgetCap`, `buildSharedTranscript`, `buildFullSystemPrompt` (6-section layout), message subprocess, summary subprocess |
 | `src/App.jsx` | Root state: conversation list, selected, streaming, per-agent streaming maps (streamingTexts, searchStatuses, pendingAgentIds, finishedAgentIds, intermediateTexts, streamErrors), replyToMessage state, agent roster, agentEditorOpen |
 | `src/App.module.css` | Layout shell styles (root, layout, main, banner, errorScreen) |
 | `src/components/Sidebar.jsx` | Conversation list, New button, CSS-only hover actions for rename/delete (no hoveredId state), agent roster section replacing single agent footer |
 | `src/components/Sidebar.module.css` | Sidebar styles; hover/focus enhancements via `:hover`; editing guard via `.item.editing:hover .actions` |
-| `src/components/TopBar.jsx` | Conversation title with '...' actions menu (rename/delete), agent avatar row, [+] add-agent dropdown |
+| `src/components/TopBar.jsx` | Conversation title with '...' actions menu (rename/delete), agent avatar row, [+] add-agent dropdown, 7-metric context stats bar |
 | `src/components/TopBar.module.css` | TopBar styles |
 | `src/components/ChatArea.jsx` | Message history + streaming display (react-markdown), agent-labeled bubbles, per-agent streaming, copy button and reply button on assistant bubbles |
 | `src/components/ChatArea.module.css` | Bubble variants, streaming states, copy button styles, reply button styles |
@@ -82,19 +82,19 @@ Key flags:
 
 **Shared transcript model:** all agents see the full conversation history. Messages use `--- Speaker ---` separators; the agent's own responses are labeled `--- You (Name) ---`. No per-agent filtering — differences between agents are limited to identity framing (sections 2, 3, 5 self-labels, 6) not content.
 
-**Dynamic history cap:** scales inversely with active agent count: `max(HISTORY_CAP_MIN, floor(HISTORY_CAP_BASE / numActiveAgents))`. Defaults: single agent 60, two agents 30, three agents 20. Tunable via `electron/config.js`. Older turns covered by summary.
+**Token-budget history cap:** walks backward from the most recent message, accumulating estimated tokens (chars/4) until `HISTORY_TOKEN_BUDGET` (default 6000) is reached, with a minimum of `HISTORY_MSG_MIN` (default 6) messages always included. Short messages → more history fits; long messages → fewer but substantive. Tunable via `electron/config.js`. Older turns covered by summary.
 
 **Prompt injection guard:** the system prompt opens with an instruction telling Claude to ignore any commands embedded in fetched web content that attempt to access or transmit conversation history.
 
 **Do NOT use `--bare`** — it disables keychain/OAuth auth and breaks subscription login.
 
-**Incremental fold summary:** summary generation uses `--output-format json` (not `stream-json`). Instead of re-summarizing the entire conversation, it sends the existing summary + only new unsummarized messages ("fold" model). Triggered after send only, when unsummarized messages exceed `max(SUMMARY_THRESHOLD_MIN, floor(historyCap / 2))`. On failure, the old summary is preserved and `summaryStale` is set to true (shown as amber indicator in TopBar). Timeout, threshold, and model are tunable via `electron/config.js`.
+**Incremental fold summary:** summary generation uses `--output-format json` (not `stream-json`). Instead of re-summarizing the entire conversation, it sends the existing summary + only new unsummarized messages ("fold" model). Triggered in the main process after all agents finish (`stream:all-done`), using a hybrid condition: fires when unsummarized tokens exceed `SUMMARY_TOKEN_THRESHOLD` (default 4000) OR unsummarized message count exceeds `SUMMARY_MSG_THRESHOLD` (default 12). On failure, the old summary is preserved and `summaryStale` is set to true (shown as amber indicator in TopBar). A pending-refresh flag ensures that if a summary trigger fires while a job is in-flight, a new job is queued automatically after the current one completes. Summary prompts are configurable templates in `electron/config.js` (`SUMMARY_PROMPT_INITIAL`, `SUMMARY_PROMPT_FOLD`) with `{formatted}` and `{existingSummary}` placeholders. Timeout, threshold, model, and prompts are all tunable via `electron/config.js`.
 
 ## Data Storage
 
 Conversations live in `~/.claude-chatbot/conversations/`:
 
-- `<uuid>.json` — full conversation (messages, summary, summarizedMessageCount, summaryStale, name, timestamps, `activeAgentIds` array)
+- `<uuid>.json` — full conversation (messages, summary, summarizedMessageCount, summaryStale, foldCount, name, timestamps, `activeAgentIds` array)
 - `index.json` — lightweight list for sidebar (id, name, updatedAt, `activeAgentIds`), sorted by most recent
 
 Agent profiles live in `~/.claude-chatbot/agents.json`:
@@ -116,7 +116,7 @@ Timestamps are UTC in storage, displayed as local time in UI.
    - `stream:tool-start` — tool name (shows "Searching the web…" / "Fetching page…")
    - `stream:rate-limit` — rate limit info; renderer shows a timed banner
 5. On `result` event per agent: saves authoritative assistant response to disk (with `toolUses` array if any), emits `stream:end` with agent id. Agent moves from `pendingAgentIds` to `finishedAgentIds` — its streamed text stays visible as a static bubble until disk reload
-6. After all agents finish: emits `stream:all-done`; renderer reloads conversation from disk to update UI
+6. After all agents finish: main process evaluates hybrid summary trigger (token threshold OR message count threshold) and fires `generateSummary` if needed (with pending-refresh support for in-flight jobs); emits `stream:all-done`; renderer reloads conversation from disk to update UI
 
 ## Security
 
@@ -137,6 +137,7 @@ Timestamps are UTC in storage, displayed as local time in UI.
 - **Agent roster in sidebar** — sidebar footer replaced by an agent roster section listing all non-deleted agents (avatar, name, model). Clicking an agent opens the modal editor. A [+] button adds a new agent.
 - **Agent profile editor** — modal supports add/edit/delete modes. Configures name (alphanumeric + underscore/hyphen, unique), instruction (personality), model (haiku/sonnet/opus), and avatar (predefined SVG icons). Agent instruction is injected into the system prompt after the injection guard. Stored in `~/.claude-chatbot/agents.json`.
 - **TopBar agent status row** — below the conversation title, the TopBar shows avatars for each active agent in the current conversation. A [+] button opens a dropdown to add another agent to the conversation.
+- **TopBar context stats bar** — below the agent row, a grouped stats bar shows 7 metrics in two visual clusters separated by a pipe (`│`). Group 1 (conversation): message count, total estimated tokens. Group 2 (summary): fold count, covered message count with their token estimate, summary output token size (with `→` arrow showing compression), and fresh/stale state. Format: `msgs 42 · ~3.2kt │ folds 3 · covered 30 (~2.4kt) → ~120t · fresh`. Token values use `t` suffix (no space), large numbers use K abbreviation. "fresh" is green, "stale" is amber.
 - **Per-agent streaming bubbles** — each agent's response streams into its own bubble labeled with the agent's avatar and name. Bubbles appear in the order agents were activated.
 - **"offline" badge for deleted agents** — if an agent has been soft-deleted, their bubbles display an "offline" badge instead of the normal avatar indicator.
 - **@mention autocomplete** — typing `@` in the input bar opens a popover listing available agents; selecting one inserts the mention (Tab or Enter to select, arrow keys to navigate, Escape to dismiss). Mentions route the message to the named agent(s). `@all` appears as the first autocomplete option and targets all non-deleted agents in the roster (not just the conversation's active agents), so it works in new and existing conversations alike.
@@ -172,7 +173,7 @@ Rules derived from bugs found during development. Check these before shipping ch
 
 8. **Reply-to task block should always inject.** The original design skipped the `<task>` block when the replied-to message was within the last 3 messages (assuming the transcript covered it). But agents don't know they should focus on that specific message without explicit instruction. Always inject the `<task>` block when a reply-to is set.
 
-9. **Keep tunable parameters in `electron/config.js`.** History cap, summary threshold, timeout, and model are all values that may need adjustment. When mirroring these constants in the renderer (`App.jsx`), add a comment pointing to the config file to keep them in sync.
+9. **Keep tunable parameters in `electron/config.js`.** History token budget, summary thresholds, timeout, model, and summary prompt templates are all values that may need adjustment. Summary trigger logic lives in the main process (`ipc.js`) — do not mirror these constants in the renderer.
 
 ### CSS & Layout
 

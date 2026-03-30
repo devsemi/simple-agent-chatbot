@@ -8,6 +8,11 @@ function estimateTokens(messages) {
   return Math.round(chars / 4)
 }
 
+function formatTokens(t) {
+  if (t >= 1000) return `~${(t / 1000).toFixed(1)}kt`
+  return `~${t}t`
+}
+
 export default function TopBar({ conversation, agents, onRename, onDelete, onAddAgent }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
@@ -149,31 +154,56 @@ export default function TopBar({ conversation, agents, onRename, onDelete, onAdd
         )}
       </div>
 
-      {/* Context stats */}
-      {conversation.messages.length > 0 && (
-        <div className={styles.statsBar}>
-          <span className={styles.stat}>
-            <span className={styles.statLabel}>msgs</span>
-            <span className={styles.statValue}>{conversation.messages.length}</span>
-          </span>
-          <span className={styles.statDot}>·</span>
-          <span className={styles.stat}>
-            <span className={styles.statLabel}>tokens</span>
-            <span className={styles.statValue}>~{estimateTokens(conversation.messages).toLocaleString()}</span>
-          </span>
-          <span className={styles.statDot}>·</span>
-          <span className={styles.stat}>
-            <span className={styles.statLabel}>summarized</span>
-            <span className={styles.statValue}>{conversation.summarizedMessageCount || 0}</span>
-          </span>
-          {conversation.summaryStale && (
-            <>
-              <span className={styles.statDot}>·</span>
-              <span className={styles.staleLabel}>summary stale</span>
-            </>
-          )}
-        </div>
-      )}
+      {/* Context stats: 7 metrics in two groups */}
+      {conversation.messages.length > 0 && (() => {
+        const msgs = conversation.messages
+        const totalTokens = estimateTokens(msgs)
+        const foldCount = conversation.foldCount || 0
+        const coveredCount = conversation.summarizedMessageCount || 0
+        const coveredTokens = estimateTokens(msgs.slice(0, coveredCount))
+        const summaryTokens = Math.ceil((conversation.summary || '').length / 4)
+        const isFresh = !conversation.summaryStale && foldCount > 0
+        const isStale = !!conversation.summaryStale
+
+        return (
+          <div className={styles.statsBar}>
+            {/* Group 1: conversation */}
+            <span className={styles.stat}>
+              <span className={styles.statLabel}>msgs</span>
+              <span className={styles.statValue}>{msgs.length}</span>
+            </span>
+            <span className={styles.statDot}>·</span>
+            <span className={styles.stat}>
+              <span className={styles.statValue}>{formatTokens(totalTokens)}</span>
+            </span>
+
+            {/* Separator */}
+            {foldCount > 0 && <span className={styles.statPipe}>│</span>}
+
+            {/* Group 2: summary */}
+            {foldCount > 0 && (
+              <>
+                <span className={styles.stat}>
+                  <span className={styles.statLabel}>folds</span>
+                  <span className={styles.statValue}>{foldCount}</span>
+                </span>
+                <span className={styles.statDot}>·</span>
+                <span className={styles.stat}>
+                  <span className={styles.statLabel}>covered</span>
+                  <span className={styles.statValue}>{coveredCount} ({formatTokens(coveredTokens)})</span>
+                </span>
+                <span className={styles.statValue}>→</span>
+                <span className={styles.stat}>
+                  <span className={styles.statValue}>{formatTokens(summaryTokens)}</span>
+                </span>
+                <span className={styles.statDot}>·</span>
+                {isFresh && <span className={styles.freshLabel}>fresh</span>}
+                {isStale && <span className={styles.staleLabel}>stale</span>}
+              </>
+            )}
+          </div>
+        )
+      })()}
     </div>
   )
 }
