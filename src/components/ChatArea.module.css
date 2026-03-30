@@ -186,3 +186,11 @@
   color: var(--accent);
   filter: brightness(1.2);
 }
+
+/* ── Reduced motion ──────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .actionBtn {
+    transition: none;
+  }
+}
