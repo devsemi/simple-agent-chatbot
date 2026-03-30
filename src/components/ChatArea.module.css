@@ -31,10 +31,6 @@
   color: var(--text-primary);
 }
 
-/* Must be defined so styles['assistant'] returns a valid class token */
-.assistant {
-  /* inherits all appearance from .bubble */
-}
 
 .userRow {
   display: flex;

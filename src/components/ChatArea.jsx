@@ -176,11 +176,11 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
               <span className={styles.agentBubbleName}>{agentName}</span>
             </div>
             {error ? (
-              <div className={[styles.bubble, styles.assistant, styles.errorBubble].join(' ')}>
+              <div className={[styles.bubble, styles.errorBubble].join(' ')}>
                 {error}
               </div>
             ) : (
-              <div className={[styles.bubble, styles.assistant].join(' ')}>
+              <div className={styles.bubble}>
                 <MarkdownContent>{text}</MarkdownContent>
               </div>
             )}
@@ -208,11 +208,11 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
               <span className={styles.agentBubbleName}>{agentName}</span>
             </div>
             {error ? (
-              <div className={[styles.bubble, styles.assistant, styles.errorBubble].join(' ')}>
+              <div className={[styles.bubble, styles.errorBubble].join(' ')}>
                 {error}
               </div>
             ) : text ? (
-              <div className={[styles.bubble, styles.assistant, styles.streaming].join(' ')}>
+              <div className={[styles.bubble, styles.streaming].join(' ')}>
                 <MarkdownContent>{text}</MarkdownContent>
               </div>
             ) : status ? (
