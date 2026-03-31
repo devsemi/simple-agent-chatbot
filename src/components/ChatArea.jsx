@@ -63,8 +63,11 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
   const [copiedId, setCopiedId] = useState(null)
   const [collapsedMap, setCollapsedMap] = useState({})
 
-  function toggleCollapse(msgId) {
-    setCollapsedMap(prev => ({ ...prev, [msgId]: !prev[msgId] }))
+  function toggleCollapse(msgId, msgIndex) {
+    setCollapsedMap(prev => {
+      const current = msgId in prev ? prev[msgId] : msgIndex < latestRunStart
+      return { ...prev, [msgId]: !current }
+    })
   }
 
   // Determine the "latest run" — last user message + all subsequent assistant messages
@@ -174,7 +177,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
           <>
             <div
               className={cx(styles.bubble, styles[msg.role], collapsed && styles.collapsed, msg.role === 'assistant' && styles.clickable)}
-              onClick={msg.role === 'assistant' ? () => toggleCollapse(msgId) : undefined}
+              onClick={msg.role === 'assistant' ? () => toggleCollapse(msgId, i) : undefined}
             >
               {msg.role === 'user'
                 ? msg.content
@@ -210,7 +213,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
               {msg.role === 'assistant' && (
                 <button
                   className={cx(styles.actionBtn, styles.collapseBtn)}
-                  onClick={() => toggleCollapse(msgId)}
+                  onClick={() => toggleCollapse(msgId, i)}
                   title={collapsed ? 'Show more' : 'Show less'}
                 >
                   {collapsed ? ICON_CHEVRON_DOWN : ICON_CHEVRON_UP}
