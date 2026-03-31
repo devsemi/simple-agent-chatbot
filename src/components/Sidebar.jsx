@@ -87,7 +87,7 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
                   return (
                     <div
                       key={id}
-                      className={[styles.stackDot, agent.provider === 'codex' ? styles.avatarCodex : styles.avatarClaude, agent.deletedAt && styles.stackOffline].filter(Boolean).join(' ')}
+                      className={[styles.stackDot, { claude: styles.avatarClaude, codex: styles.avatarCodex, gemini: styles.avatarGemini }[agent.provider] || styles.avatarClaude, agent.deletedAt && styles.stackOffline].filter(Boolean).join(' ')}
                       title={agent.name}
                     >
                       {avatarIcon}
@@ -124,14 +124,14 @@ export default function Sidebar({ conversations, selectedId, onSelect, onNew, on
               className={styles.agentCard}
               onClick={() => onOpenAgentEditor(agent)}
             >
-              <div className={[styles.agentAvatar, agent.provider === 'codex' ? styles.avatarCodex : styles.avatarClaude].join(' ')}>
+              <div className={[styles.agentAvatar, { claude: styles.avatarClaude, codex: styles.avatarCodex, gemini: styles.avatarGemini }[agent.provider] || styles.avatarClaude].join(' ')}>
                 {(AVATARS.find(a => a.key === agent.avatar) || AVATARS[0]).icon}
               </div>
               <div className={styles.agentInfo}>
                 <div className={styles.agentName}>{agent.name}</div>
               </div>
               <div className={styles.agentModel}>
-                <span className={agent.provider === 'codex' ? styles.chipCodex : styles.chipClaude}>
+                <span className={{ claude: styles.chipClaude, codex: styles.chipCodex, gemini: styles.chipGemini }[agent.provider] || styles.chipClaude}>
                   {agent.provider || 'claude'}
                 </span>
                 {agent.model}

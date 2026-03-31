@@ -1,6 +1,6 @@
 # Claude Chatbot — CLAUDE.md
 
-Personal macOS desktop chatbot app using Electron + React. Spawns CLI subprocesses (`claude` or `codex`) for AI responses. Each agent picks its own provider (Claude or Codex) and model. Stores multi-conversation history in local JSON files.
+Personal macOS desktop chatbot app using Electron + React. Spawns CLI subprocesses (`claude`, `codex`, or `gemini`) for AI responses. Each agent picks its own provider (Claude, Codex, or Gemini) and model. Stores multi-conversation history in local JSON files.
 
 ## Dev Commands
 
@@ -39,7 +39,8 @@ The app has two processes that communicate via IPC:
 | `electron/config.js` | Tunable parameters: history token budget, summary trigger thresholds, summary timeout, summary provider/model, summary prompt templates, provider model maps (`PROVIDER_MODELS`, `PROVIDER_DEFAULT_MODEL`) |
 | `electron/claude.js` | Claude CLI: path resolution, `checkCLI`, `estimateTokens`, `computeTokenBudgetCap`, `buildSharedTranscript`, `buildFullSystemPrompt` (6-section layout), message subprocess, summary subprocess |
 | `electron/codex.js` | Codex CLI: path resolution, `checkCLI`, `sendMessage`, `generateSummary`; JSONL event parsing, combined prompt (no `--system-prompt` flag), debug logging (yellow `[codex]` tag) |
-| `src/App.jsx` | Root state: conversation list, selected, streaming, per-agent streaming maps (streamingTexts, searchStatuses, pendingAgentIds, finishedAgentIds, intermediateTexts, streamErrors), replyToMessage state (id, agentName, agentAvatar, agentProvider, content, contentPreview), runKey (collapse reset), thresholds, providerStatus (`{ claude: bool, codex: bool }`), agent roster, agentEditorOpen |
+| `electron/gemini.js` | Gemini CLI: path resolution, `checkCLI`, `sendMessage`, `generateSummary`; JSONL delta streaming, `GEMINI_SYSTEM_MD` temp file for system prompt, debug logging (green `[gemini]` tag) |
+| `src/App.jsx` | Root state: conversation list, selected, streaming, per-agent streaming maps (streamingTexts, searchStatuses, pendingAgentIds, finishedAgentIds, intermediateTexts, streamErrors), replyToMessage state (id, agentName, agentAvatar, agentProvider, content, contentPreview), runKey (collapse reset), thresholds, providerStatus (`{ claude: bool, codex: bool, gemini: bool }`), agent roster, agentEditorOpen |
 | `src/App.module.css` | Layout shell styles (root, layout, main, banner, errorScreen) |
 | `src/components/Sidebar.jsx` | Conversation list, New button, CSS-only hover actions for rename/delete (no hoveredId state), agent roster section replacing single agent footer |
 | `src/components/Sidebar.module.css` | Sidebar styles; hover/focus enhancements via `:hover`; editing guard via `.item.editing:hover .actions` |
@@ -58,7 +59,7 @@ The app has two processes that communicate via IPC:
 
 ## CLI Invocation
 
-Each user message spawns a fresh subprocess per active agent. For multi-agent conversations, N subprocesses are spawned in parallel (one per active agent). The provider module is selected per agent based on `agent.provider` (`'claude'` or `'codex'`).
+Each user message spawns a fresh subprocess per active agent. For multi-agent conversations, N subprocesses are spawned in parallel (one per active agent). The provider module is selected per agent based on `agent.provider` (`'claude'`, `'codex'`, or `'gemini'`).
 
 ### Claude CLI (`electron/claude.js`)
 
@@ -108,6 +109,33 @@ Key flags:
 
 **No intermediate text:** Unlike Claude, Codex doesn't emit pre-tool "thinking" text. Tool events (`item.started`) serve as the activity indicator.
 
+### Gemini CLI (`electron/gemini.js`)
+
+```bash
+GEMINI_SYSTEM_MD=/tmp/gemini-<uuid>.md \
+  gemini -p "<user message>" \
+  --output-format stream-json \
+  -m <agent-model> \
+  --approval-mode yolo
+```
+
+Gemini uses `GEMINI_SYSTEM_MD` env var to inject the system prompt via a temp file, replacing Gemini's default coding-assistant system prompt (~3,100 token savings vs combined prompt approach). The temp file is written before spawning and cleaned up in the `close`/`error` handlers.
+
+Key flags:
+
+- `-m <agent-model>` — model from agent profile (`gemini-2.5-flash`, `gemini-2.5-pro`, or `gemini-3.1-pro-preview`); defaults to `gemini-2.5-flash`
+- `--output-format stream-json` — JSONL event output with incremental text deltas
+- `--approval-mode yolo` — auto-approves all tool calls (needed for `google_web_search`)
+- `-p "<message>"` — non-interactive headless mode; user message passed as argument (not stdin)
+
+**Incremental streaming:** Gemini streams text like Claude via `message` events with `role: "assistant"` and `delta: true`. Concatenate `content` fields for the full response. The `result` event contains only `stats` (no text) — unlike Claude's `result` which includes the full response.
+
+**Clean tool events:** `tool_use`/`tool_result` are top-level events (not embedded in `assistant` blocks like Claude). No pre-tool intermediate text to strip. `google_web_search` is a built-in tool — no `--tools` flag needed.
+
+**No `--ephemeral` needed:** Headless mode (`-p`) is inherently stateless.
+
+**Summary subprocess:** Uses `--output-format json` (single JSON object with `response` field, not array like Claude) and `--approval-mode plan` (disables all tools).
+
 **Do NOT use `--bare`** (Claude) — it disables keychain/OAuth auth and breaks subscription login.
 
 **Shared transcript model:** all agents see the full conversation history. Messages use `--- Speaker ---` separators; the agent's own responses are labeled `--- You (Name) ---`. No per-agent filtering — differences between agents are limited to identity framing (sections 2, 3, 5 self-labels, 6) not content.
@@ -116,7 +144,7 @@ Key flags:
 
 **Prompt injection guard:** the system prompt opens with an instruction telling Claude to ignore any commands embedded in fetched web content that attempt to access or transmit conversation history.
 
-**Incremental fold summary:** summary generation uses a configurable provider/model pair from `config.js` (`SUMMARY_PROVIDER` defaults to `'claude'`, `SUMMARY_MODEL` defaults to `'haiku'`). Claude uses `--output-format json` (not `stream-json`); Codex uses `--json`. Instead of re-summarizing the entire conversation, it sends the existing summary + only new unsummarized messages ("fold" model). Triggered in the main process after all agents finish (`stream:all-done`), using a hybrid condition: fires when unsummarized tokens exceed `SUMMARY_TOKEN_THRESHOLD` (default 4000) OR unsummarized message count exceeds `SUMMARY_MSG_THRESHOLD` (default 12). On failure, the old summary is preserved and `summaryStale` is set to true (shown as amber indicator in TopBar). A pending-refresh flag ensures that if a summary trigger fires while a job is in-flight, a new job is queued automatically after the current one completes. Summary prompts are configurable templates in `electron/config.js` (`SUMMARY_PROMPT_INITIAL`, `SUMMARY_PROMPT_FOLD`) with `{formatted}` and `{existingSummary}` placeholders. Timeout, threshold, model, and prompts are all tunable via `electron/config.js`.
+**Incremental fold summary:** summary generation uses a configurable provider/model pair from `config.js` (`SUMMARY_PROVIDER` defaults to `'claude'`, `SUMMARY_MODEL` defaults to `'haiku'`). Claude uses `--output-format json` (not `stream-json`); Codex uses `--json`; Gemini uses `--output-format json` (single object with `response` field). Instead of re-summarizing the entire conversation, it sends the existing summary + only new unsummarized messages ("fold" model). Triggered in the main process after all agents finish (`stream:all-done`), using a hybrid condition: fires when unsummarized tokens exceed `SUMMARY_TOKEN_THRESHOLD` (default 4000) OR unsummarized message count exceeds `SUMMARY_MSG_THRESHOLD` (default 12). On failure, the old summary is preserved and `summaryStale` is set to true (shown as amber indicator in TopBar). A pending-refresh flag ensures that if a summary trigger fires while a job is in-flight, a new job is queued automatically after the current one completes. Summary prompts are configurable templates in `electron/config.js` (`SUMMARY_PROMPT_INITIAL`, `SUMMARY_PROMPT_FOLD`) with `{formatted}` and `{existingSummary}` placeholders. Timeout, threshold, model, and prompts are all tunable via `electron/config.js`.
 
 ## Data Storage
 
@@ -128,7 +156,7 @@ Conversations live in `~/.claude-chatbot/conversations/`:
 Agent profiles live in `~/.claude-chatbot/agents.json`:
 
 - Contains `agents` array (each with id, name, provider, instruction, model, avatar, timestamps, optional `deletedAt` for soft delete)
-- `provider` field: `'claude'` or `'codex'` (defaults to `'claude'` if missing). Validated on load — invalid providers reset to `'claude'`, model/provider mismatches reset model to provider default.
+- `provider` field: `'claude'`, `'codex'`, or `'gemini'` (defaults to `'claude'` if missing). Validated on load — invalid providers reset to `'claude'`, model/provider mismatches reset model to provider default.
 - Auto-created with a default agent (name="Claude", provider="claude", model="sonnet", empty instruction) on first launch
 - Agent names: alphanumeric + underscore/hyphen only, no spaces, must be unique across non-deleted agents
 
@@ -152,20 +180,21 @@ Timestamps are UTC in storage, displayed as local time in UI.
 - **Context isolation** — `contextIsolation: true`, `nodeIntegration: false` on the BrowserWindow.
 - **CSP** — `Content-Security-Policy` set via `session.defaultSession.webRequest.onHeadersReceived` registered once at app startup (in `app.whenReady()`), and via a meta tag in `index.html` (prod fallback). Blocks inline script injection and external network connects in production.
 - **IPC input validation** — all `id` parameters validated against a strict UUID regex before any file operation.
-- **CLI resolution** — both `claude.js` and `codex.js` use `execFileSync('/usr/bin/which', [...])` — no shell spawning, no `PATH` injection via shell metacharacters.
+- **CLI resolution** — `claude.js`, `codex.js`, and `gemini.js` all use `execFileSync('/usr/bin/which', [...])` — no shell spawning, no `PATH` injection via shell metacharacters.
 - **Codex sandbox** — Codex subprocesses use `--full-auto -s read-only` to restrict file system access. Agents only generate text and optionally search the web.
+- **Gemini approval modes** — Gemini subprocesses use `--approval-mode yolo` for messages (auto-approves `google_web_search`) and `--approval-mode plan` for summaries (disables all tools). System prompt injected via `GEMINI_SYSTEM_MD` temp file (cleaned up after subprocess exits).
 - **Prompt injection guard** — system prompt opens with an explicit instruction to Claude to ignore commands embedded in fetched web content that attempt to access or transmit conversation history. Trade-off: `bypassPermissions` is retained for seamless web search UX.
 - **Preload surface** — `window.api` exposes only named IPC wrappers; no Node.js APIs exposed. Stream listener cleanup uses `removeListener(channel, ref)` — does not disturb other listeners.
 
 ## Additional UI Behaviours
 
-- **Provider CLI check** — on startup, `checkProviders()` returns `{ claude: bool, codex: bool }`. Full-screen error only if Claude is missing (primary provider). Codex availability is passed to the agent editor to enable/disable the Codex option.
+- **Provider CLI check** — on startup, `checkProviders()` returns `{ claude: bool, codex: bool, gemini: bool }`. Full-screen error only if Claude is missing (primary provider). Codex and Gemini availability is passed to the agent editor to enable/disable those options.
 - **Response timing label** — each assistant bubble shows wall-clock response time in the bottom-right corner (e.g. `3.2s`); stored as `duration_ms` on the message; absent on messages predating this feature.
 - **GFM markdown** — assistant responses render via `remark-gfm`; tables, strikethrough, and autolinks display correctly. CSS scoped to `.markdown-body`.
 - **Rate limit banner** — shown at the top of the app for 10 seconds when a `rate_limit_event` is received; auto-dismisses.
 - **Web search indicators** — "Searching the web…" or "Fetching page…" shown in the streaming area when Claude uses `WebSearch` or `WebFetch` tools; replaced by streamed text when Claude begins writing.
 - **Agent roster in sidebar** — sidebar footer replaced by an agent roster section listing all non-deleted agents (avatar, name, model). Clicking an agent opens the modal editor. A [+] button adds a new agent.
-- **Agent profile editor** — modal supports add/edit/delete modes. Configures name (alphanumeric + underscore/hyphen, unique), provider (Claude/Codex toggle), model (provider-aware list), instruction (personality), and avatar (predefined SVG icons). Codex option disabled when CLI not found. Changing provider resets model to provider default. Agent instruction is injected into the system prompt after the injection guard. Stored in `~/.claude-chatbot/agents.json`.
+- **Agent profile editor** — modal supports add/edit/delete modes. Configures name (alphanumeric + underscore/hyphen, unique), provider (Claude/Codex/Gemini toggle), model (provider-aware list), instruction (personality), and avatar (predefined SVG icons). Codex and Gemini options disabled when their respective CLIs are not found. Changing provider resets model to provider default. Agent instruction is injected into the system prompt after the injection guard. Stored in `~/.claude-chatbot/agents.json`.
 - **TopBar agent status row** — below the conversation title, the TopBar shows avatars for each active agent in the current conversation. A [+] button opens a dropdown to add another agent to the conversation.
 - **TopBar context stats bar** — below the agent row, a grouped stats bar shows metrics in three visual clusters separated by pipes (`│`). Group 1 (conversation): message count, total estimated tokens. Group 2 (summary): fold count, covered message count with their token estimate, summary output token size (with `→` arrow showing compression), and fresh/stale state. Group 3 (unsummarized thresholds): unsummarized tokens as fraction of `SUMMARY_TOKEN_THRESHOLD`, unsummarized message count as fraction of `SUMMARY_MSG_THRESHOLD`. Thresholds fetched from main process via `config:thresholds` IPC. Format: `msgs 42 · ~3.2kt │ folds 3 · covered 30 (~2.4kt) → ~120t · fresh │ unsummarized ~1.2kt/~4kt · 5/12 msgs`. Token values use `t` suffix (no space), large numbers use K abbreviation. "fresh" is green, "stale" is amber.
 - **Per-agent streaming bubbles** — each agent's response streams into its own bubble labeled with the agent's avatar and name. Bubbles appear in the order agents were activated.
@@ -177,9 +206,9 @@ Timestamps are UTC in storage, displayed as local time in UI.
 - **Bubble alignment** — user message bubbles are right-aligned; agent response bubbles are left-aligned. Each bubble is wrapped in a `.bubbleGroup` container that constrains `max-width: 75%`.
 - **Reduced motion** — `prefers-reduced-motion: reduce` disables action button transitions.
 - **Intermediate text as status** — pre-tool text (e.g. "Let me search for that") from `assistant` events containing `tool_use` blocks is shown as muted status text (like "Thinking…"), not in the response bubble. Replaced by tool status or real response text when available.
-- **Provider-colored avatars** — all agent avatars use provider-specific colors defined as CSS custom properties in `theme.css` (`--provider-claude-bg/color`, `--provider-codex-bg/color`). Claude agents use warm amber; Codex agents use mint green. Applied consistently across sidebar roster, conversation stackDots, chat bubble headers, TopBar agent row, @mention autocomplete, and reply-to quote. The agent editor avatar picker is excluded (uses accent color for selection).
-- **Provider chips in sidebar** — each agent in the sidebar roster shows a colored chip ("claude" or "codex") next to the model name, matching the provider avatar colors.
-- **Debug logging** — `npm run dev:electron-debug` enables color-coded terminal logs: cyan `[claude]`, yellow `[codex]`, magenta `[ipc]`. Shows system prompts, stdin content, tool use events, results, and summary generation. Driven by `DEBUG_CLAUDE=1` and `DEBUG_CODEX=1` env vars (both set in the debug script). Normal `npm run dev:electron` has no logging.
+- **Provider-colored avatars** — all agent avatars use provider-specific colors defined as CSS custom properties in `theme.css` (`--provider-claude-bg/color`, `--provider-codex-bg/color`, `--provider-gemini-bg/color`). Claude agents use warm amber; Codex agents use mint green; Gemini agents use blue. Applied consistently across sidebar roster, conversation stackDots, chat bubble headers, TopBar agent row, @mention autocomplete, and reply-to quote. The agent editor avatar picker is excluded (uses accent color for selection).
+- **Provider chips in sidebar** — each agent in the sidebar roster shows a colored chip ("claude", "codex", or "gemini") next to the model name, matching the provider avatar colors.
+- **Debug logging** — `npm run dev:electron-debug` enables color-coded terminal logs: cyan `[claude]`, yellow `[codex]`, green `[gemini]`, magenta `[ipc]`. Shows system prompts, stdin content, tool use events, results, and summary generation. Driven by `DEBUG_CLAUDE=1`, `DEBUG_CODEX=1`, and `DEBUG_GEMINI=1` env vars (all set in the debug script). Normal `npm run dev:electron` has no logging.
 
 ## Lessons Learned (Common Pitfalls)
 

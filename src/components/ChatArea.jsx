@@ -83,7 +83,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
           <div key={msgId} className={msg.role === 'user' ? styles.userRow : undefined}>
             {agentInfo && (
               <div className={[styles.agentHeader, agentInfo.isOffline && styles.offlineAgent].filter(Boolean).join(' ')}>
-                <div className={[styles.agentBubbleAvatar, agentInfo.provider === 'codex' ? styles.avatarCodex : styles.avatarClaude].join(' ')}>
+                <div className={[styles.agentBubbleAvatar, { claude: styles.avatarClaude, codex: styles.avatarCodex, gemini: styles.avatarGemini }[agentInfo.provider] || styles.avatarClaude].join(' ')}>
                   {(AVATARS.find(a => a.key === agentInfo.avatar) || AVATARS[0]).icon}
                 </div>
                 <span className={styles.agentBubbleName}>{agentInfo.name}</span>
@@ -170,7 +170,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
         return (
           <div key={`done-${agentId}`}>
             <div className={styles.agentHeader}>
-              <div className={[styles.agentBubbleAvatar, agentProvider === 'codex' ? styles.avatarCodex : styles.avatarClaude].join(' ')}>
+              <div className={[styles.agentBubbleAvatar, { claude: styles.avatarClaude, codex: styles.avatarCodex, gemini: styles.avatarGemini }[agentProvider] || styles.avatarClaude].join(' ')}>
                 {(AVATARS.find(a => a.key === agentAvatar) || AVATARS[0]).icon}
               </div>
               <span className={styles.agentBubbleName}>{agentName}</span>
@@ -202,7 +202,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
         return (
           <div key={`stream-${agentId}`}>
             <div className={styles.agentHeader}>
-              <div className={[styles.agentBubbleAvatar, agentProvider === 'codex' ? styles.avatarCodex : styles.avatarClaude].join(' ')}>
+              <div className={[styles.agentBubbleAvatar, { claude: styles.avatarClaude, codex: styles.avatarCodex, gemini: styles.avatarGemini }[agentProvider] || styles.avatarClaude].join(' ')}>
                 {(AVATARS.find(a => a.key === agentAvatar) || AVATARS[0]).icon}
               </div>
               <span className={styles.agentBubbleName}>{agentName}</span>

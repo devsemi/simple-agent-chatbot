@@ -6,10 +6,12 @@ module.exports = {
   PROVIDER_MODELS: {
     claude: ['haiku', 'sonnet', 'opus'],
     codex: ['gpt-5.4-mini', 'gpt-5.3-codex', 'gpt-5.4'],
+    gemini: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-3.1-pro-preview'],
   },
   PROVIDER_DEFAULT_MODEL: {
     claude: 'sonnet',
     codex: 'gpt-5.3-codex',
+    gemini: 'gemini-2.5-flash',
   },
 
   // Token-budget history cap: walks backward from most recent message, accumulating
@@ -27,7 +29,7 @@ module.exports = {
   // Summary generation timeout (ms)
   SUMMARY_TIMEOUT_MS: 30000,
 
-  // Summary provider and model
+  // Summary provider and model (must be a valid pair — e.g. 'claude'+'haiku', 'gemini'+'gemini-2.5-flash')
   SUMMARY_PROVIDER: 'claude',
   SUMMARY_MODEL: 'haiku',
 

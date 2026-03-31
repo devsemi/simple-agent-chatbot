@@ -6,12 +6,14 @@ import { randomUUID } from '../idUtil.js'
 const PROVIDER_MODELS = {
   claude: ['haiku', 'sonnet', 'opus'],
   codex: ['gpt-5.4-mini', 'gpt-5.3-codex', 'gpt-5.4'],
+  gemini: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-3.1-pro-preview'],
 }
 const PROVIDER_DEFAULT_MODEL = {
   claude: 'sonnet',
   codex: 'gpt-5.3-codex',
+  gemini: 'gemini-2.5-flash',
 }
-const PROVIDERS = ['claude', 'codex']
+const PROVIDERS = ['claude', 'codex', 'gemini']
 const NAME_RE = /^[\w-]+$/ // alphanumeric + underscore + hyphen, no spaces
 
 export default function AgentEditorModal({ agent, existingNames, providerStatus, onSave, onDelete, onClose }) {

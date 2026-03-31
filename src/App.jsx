@@ -20,7 +20,7 @@ export default function App() {
   const [intermediateTexts, setIntermediateTexts] = useState({}) // { [agentId]: string } pre-tool text
   const [replyToMessage, setReplyToMessage] = useState(null)  // { id, agentName, agentAvatar, content, contentPreview }
 
-  const [providerStatus, setProviderStatus] = useState({ claude: true, codex: false })
+  const [providerStatus, setProviderStatus] = useState({ claude: true, codex: false, gemini: false })
   const [rateLimitBanner, setRateLimitBanner] = useState(null)
   const [thresholds, setThresholds] = useState(null)
   const [runKey, setRunKey] = useState(0)

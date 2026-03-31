@@ -146,6 +146,11 @@
   color: var(--provider-codex-color);
 }
 
+.avatarGemini {
+  background: var(--provider-gemini-bg);
+  color: var(--provider-gemini-color);
+}
+
 .agentDot.offline {
   opacity: 0.4;
 }

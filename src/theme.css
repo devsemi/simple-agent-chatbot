@@ -16,6 +16,8 @@
   --provider-claude-color:  #e8a468;
   --provider-codex-bg:     #1a2a1f;
   --provider-codex-color:   #68e8a4;
+  --provider-gemini-bg:    #1a1f2a;
+  --provider-gemini-color:  #68a4e8;
 }
 
 /* Inline code rendered by react-markdown */

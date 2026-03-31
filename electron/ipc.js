@@ -2,6 +2,7 @@ const { ipcMain, BrowserWindow } = require('electron')
 const storage = require('./storage')
 const claudeModule = require('./claude')
 const codexModule = require('./codex')
+const geminiModule = require('./gemini')
 const { estimateTokens, computeTokenBudgetCap, buildFullSystemPrompt } = claudeModule
 const { parseMentions } = require('./mentionParser')
 const config = require('./config')
@@ -108,7 +109,7 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
     const systemPrompt = systemPrompts[agentId]
     const toolUses = []
 
-    const providerModule = agent.provider === 'codex' ? codexModule : claudeModule
+    const providerModule = { claude: claudeModule, codex: codexModule, gemini: geminiModule }[agent.provider] || claudeModule
     return providerModule.sendMessage(
       stdinText,
       summary,
@@ -152,7 +153,7 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
 
     if (unsummarizedTokens > config.SUMMARY_TOKEN_THRESHOLD || unsummarizedCount > config.SUMMARY_MSG_THRESHOLD) {
       debugLog(`Summary trigger: ${unsummarizedCount} msgs, ~${unsummarizedTokens}t unsummarized`)
-      const summaryModule = config.SUMMARY_PROVIDER === 'codex' ? codexModule : claudeModule
+      const summaryModule = { claude: claudeModule, codex: codexModule, gemini: geminiModule }[config.SUMMARY_PROVIDER] || claudeModule
       summaryModule.generateSummary(
         id,
         conv.summary || '',
@@ -171,6 +172,7 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
 ipcMain.handle('providers:check', () => ({
   claude: claudeModule.checkCLI(),
   codex: codexModule.checkCLI(),
+  gemini: geminiModule.checkCLI(),
 }))
 
 ipcMain.handle('agents:load', () => storage.loadAgents())

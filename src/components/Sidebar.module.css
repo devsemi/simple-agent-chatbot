@@ -224,6 +224,11 @@
   color: var(--provider-codex-color);
 }
 
+.avatarGemini {
+  background: var(--provider-gemini-bg);
+  color: var(--provider-gemini-color);
+}
+
 .agentInfo {
   flex: 1;
   min-width: 0;
@@ -256,6 +261,15 @@
 .chipCodex {
   background: var(--provider-codex-bg);
   color: var(--provider-codex-color);
+  border-radius: 3px;
+  padding: 1px 4px;
+  margin-right: 4px;
+  font-size: 9px;
+}
+
+.chipGemini {
+  background: var(--provider-gemini-bg);
+  color: var(--provider-gemini-color);
   border-radius: 3px;
   padding: 1px 4px;
   margin-right: 4px;

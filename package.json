@@ -6,7 +6,7 @@
   "scripts": {
     "dev:renderer": "vite",
     "dev:electron": "NODE_ENV=development electron electron/main.js",
-    "dev:electron-debug": "NODE_ENV=development DEBUG_CLAUDE=1 DEBUG_CODEX=1 electron electron/main.js",
+    "dev:electron-debug": "NODE_ENV=development DEBUG_CLAUDE=1 DEBUG_CODEX=1 DEBUG_GEMINI=1 electron electron/main.js",
     "build": "vite build",
     "test": "vitest run",
     "test:watch": "vitest"

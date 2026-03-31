@@ -122,7 +122,7 @@ export default function TopBar({ conversation, agents, onRename, onDelete, onAdd
           return (
             <div
               key={id}
-              className={[styles.agentDot, agent.provider === 'codex' ? styles.avatarCodex : styles.avatarClaude, isOffline && styles.offline].filter(Boolean).join(' ')}
+              className={[styles.agentDot, { claude: styles.avatarClaude, codex: styles.avatarCodex, gemini: styles.avatarGemini }[agent.provider] || styles.avatarClaude, isOffline && styles.offline].filter(Boolean).join(' ')}
               title={isOffline ? `${agent.name} (offline)` : agent.name}
             >
               {avatarIcon}
@@ -144,7 +144,7 @@ export default function TopBar({ conversation, agents, onRename, onDelete, onAdd
                     className={styles.dropdownItem}
                     onClick={() => { onAddAgent(a.id); setAddOpen(false) }}
                   >
-                    <div className={[styles.agentDot, a.provider === 'codex' ? styles.avatarCodex : styles.avatarClaude].join(' ')} style={{ width: 22, height: 22 }}>
+                    <div className={[styles.agentDot, { claude: styles.avatarClaude, codex: styles.avatarCodex, gemini: styles.avatarGemini }[a.provider] || styles.avatarClaude].join(' ')} style={{ width: 22, height: 22 }}>
                       {(AVATARS.find(av => av.key === a.avatar) || AVATARS[0]).icon}
                     </div>
                     <span className={styles.dropdownAgentName}>{a.name}</span>

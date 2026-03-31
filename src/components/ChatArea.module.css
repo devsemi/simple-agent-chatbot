@@ -92,6 +92,11 @@
   color: var(--provider-codex-color);
 }
 
+.avatarGemini {
+  background: var(--provider-gemini-bg);
+  color: var(--provider-gemini-color);
+}
+
 .agentBubbleAvatar svg {
   width: 12px;
   height: 12px;
