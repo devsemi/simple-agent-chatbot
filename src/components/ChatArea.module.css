@@ -193,6 +193,7 @@
 .collapsed {
   max-height: 4.8em;   /* ~3 lines at line-height 1.6 */
   overflow: hidden;
+  cursor: pointer;
 }
 
 /* ── Action bar below bubble ─────────────────────────────── */
