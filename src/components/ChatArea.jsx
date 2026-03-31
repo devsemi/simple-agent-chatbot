@@ -181,7 +181,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
                   </>
               }
             </div>
-            {msg.role === 'assistant' && <div className={styles.actionBar}>
+            <div className={styles.actionBar}>
               <button
                 className={styles.actionBtn}
                 onClick={(e) => handleCopy(e, msg, msgId)}
@@ -190,7 +190,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
                 {copiedId === msgId ? ICON_CHECK : ICON_COPY}
                 <span>Copy</span>
               </button>
-              {canReply && (
+              {msg.role === 'assistant' && canReply && (
                 <button
                   className={styles.actionBtn}
                   onClick={() => onSetReplyTo(msg)}
@@ -200,15 +200,17 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
                   <span>Reply</span>
                 </button>
               )}
-              <button
-                className={cx(styles.actionBtn, styles.collapseBtn)}
-                onClick={() => toggleCollapse(msgId)}
-                title={collapsed ? 'Show more' : 'Show less'}
-              >
-                {collapsed ? ICON_CHEVRON_DOWN : ICON_CHEVRON_UP}
-                <span>{collapsed ? 'Show more' : 'Show less'}</span>
-              </button>
-            </div>}
+              {msg.role === 'assistant' && (
+                <button
+                  className={cx(styles.actionBtn, styles.collapseBtn)}
+                  onClick={() => toggleCollapse(msgId)}
+                  title={collapsed ? 'Show more' : 'Show less'}
+                >
+                  {collapsed ? ICON_CHEVRON_DOWN : ICON_CHEVRON_UP}
+                  <span>{collapsed ? 'Show more' : 'Show less'}</span>
+                </button>
+              )}
+            </div>
           </>
         )
 
