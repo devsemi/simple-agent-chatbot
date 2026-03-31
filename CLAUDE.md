@@ -46,7 +46,7 @@ The app has two processes that communicate via IPC:
 | `src/components/Sidebar.module.css` | Sidebar styles; hover/focus enhancements via `:hover`; editing guard via `.item.editing:hover .actions` |
 | `src/components/TopBar.jsx` | Conversation title with '...' actions menu (rename/delete), agent avatar row, [+] add-agent dropdown, context stats bar (3 groups: conversation, summary, unsummarized thresholds) |
 | `src/components/TopBar.module.css` | TopBar styles |
-| `src/components/ChatArea.jsx` | Message history + streaming display (react-markdown), agent-labeled bubbles, per-agent streaming, action bar (copy/reply/collapse) below assistant bubbles, auto-collapse for old runs, reply-to indicators on assistant bubbles (persisted + streaming) |
+| `src/components/ChatArea.jsx` | Message history + streaming display (react-markdown). Module-level helpers: `cx()` (class joiner), `providerAvatarClass()` / `resolveAvatarIcon()` (avatar rendering), `AgentBubbleWrapper` (shared agent header + bubbleGroup + reply indicator wrapper used by all 3 bubble sections), SVG icon constants. Instance helpers: `resolveAgentById()` → `getAgentInfo()` (two-layer agent lookup), `renderReplyIndicator()`. Three render sections: persisted messages, finished-streaming, pending-streaming — all use `AgentBubbleWrapper`. Action bar (copy/reply/collapse), auto-collapse for old runs, reply-to indicators (persisted + streaming) |
 | `src/components/ChatArea.module.css` | Bubble variants, streaming states, bubbleGroup, actionBar, collapsed, replyIndicator styles, reduced-motion support |
 | `src/components/AgentEditorModal.jsx` | Modal for add/edit/delete agent profile (avatar, name, provider, model, instruction); provider toggle (Claude/Codex) with provider-aware model lists; Codex disabled when CLI not found; name validation (alphanumeric + underscore/hyphen, unique) |
 | `src/components/AgentEditorModal.module.css` | Agent editor modal styles |
@@ -243,7 +243,7 @@ Rules derived from bugs found during development. Check these before shipping ch
 
 10. **`align-self` only works relative to the direct flex parent.** A wrapper `<div>` between a flex container and a child element breaks `align-self`. Either make the wrapper a flex column itself, or apply alignment on the wrapper (e.g. `.userRow { display: flex; flex-direction: column; align-items: flex-end }`).
 
-11. **Use CSS custom properties for shared design tokens across CSS Modules.** CSS Modules scope class names per-component, but `var(--token)` crosses module boundaries naturally. Define color tokens (like provider colors) in `theme.css` `:root`, then reference via `var()` in each module's variant classes. This gives a single source of truth without `composes` imports or `:global()` hacks. The 2-line variant classes (`.avatarClaude`, `.avatarCodex`) are trivially duplicated per module — the vars prevent the hex values from diverging.
+11. **Use CSS custom properties for shared design tokens across CSS Modules.** CSS Modules scope class names per-component, but `var(--token)` crosses module boundaries naturally. Define color tokens (like provider colors) in `theme.css` `:root`, then reference via `var()` in each module's variant classes. This gives a single source of truth without `composes` imports or `:global()` hacks. The 2-line variant classes (`.avatarClaude`, `.avatarCodex`) are trivially duplicated per module — the vars prevent the hex values from diverging. Within a single module, use a `providerAvatarClass(provider)` helper backed by a module-level constant map to avoid repeating the inline object literal at every call site.
 
 12. **Use `inline-flex` for content-hugging flex containers, not `flex`.** When a child (like an action bar) uses `justify-content: flex-end` to right-align within its parent, the parent must shrink-wrap to content width — otherwise it stretches to fill the outer container and the child ends up at the far edge of the screen. Use `display: inline-flex` (not `flex`) on wrappers like `.bubbleGroup` that need to match the width of their content (the bubble) rather than the width of the page.
 
@@ -254,6 +254,12 @@ Rules derived from bugs found during development. Check these before shipping ch
 14. **Gemini CLI scans its cwd on startup — use a dedicated empty directory.** Unlike Claude/Codex, Gemini scans the directory tree of its working directory before responding. Using `$HOME` causes EPERM on macOS restricted directories; using `/tmp` (resolves to `/private/var/folders/.../T/`) scans thousands of temp files, adding significant startup delay. Solution: use `~/.claude-chatbot/gemini-cwd/`, a dedicated empty directory created on first use.
 
 15. **Preserve transient UI state across streaming phases.** State cleared on send (like `replyToMessage`) is unavailable to streaming bubbles. If streaming bubbles need that data, copy it to a parallel state (e.g. `streamingReplyTo`) before clearing, and clean up on `stream:all-done`. This avoids the "indicator appears only after disk reload" gap.
+
+### Component Structure
+
+16. **Extract shared wrapper components at module level, not inside the render function.** If a wrapper component (like `AgentBubbleWrapper`) is defined inside another component's function body, React treats it as a new component type on every render — destroying and recreating DOM. Define reusable wrappers at module level. Pass closure-dependent data (like rendered reply indicators) as props rather than relying on closure scope.
+
+17. **Use a two-layer agent lookup: `resolveAgentById(id)` → `getAgentInfo(msg)`.** The base layer resolves agent properties from the roster by ID with defaults. The message-aware layer adds fallbacks from the message's own `agentName`/`agentAvatar` fields (for when the agent has been deleted or the roster hasn't loaded). This avoids duplicating the 4-line lookup pattern across streaming sections while preserving the message-level fallback for persisted messages.
 
 ## Known Issues
 
