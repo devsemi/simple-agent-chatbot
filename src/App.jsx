@@ -19,6 +19,7 @@ export default function App() {
   const [streamErrors, setStreamErrors] = useState({})        // { [agentId]: string }
   const [intermediateTexts, setIntermediateTexts] = useState({}) // { [agentId]: string } pre-tool text
   const [replyToMessage, setReplyToMessage] = useState(null)  // { id, agentName, agentAvatar, content, contentPreview }
+  const [streamingReplyTo, setStreamingReplyTo] = useState(null) // preserved during streaming for reply indicators
 
   const [providerStatus, setProviderStatus] = useState({ claude: true, codex: false, gemini: false })
   const [rateLimitBanner, setRateLimitBanner] = useState(null)
@@ -239,6 +240,7 @@ export default function App() {
       cleanup1(); cleanup2(); cleanup3(); cleanup4(); cleanup5(); cleanup6(); cleanup7()
       setStreaming(false)
       resetStreamState()
+      setStreamingReplyTo(null)
       const conv = await window.api.loadConversation(convId)
       setSelected(conv)
       await loadList()
@@ -254,7 +256,8 @@ export default function App() {
       replyToMessage?.id || null
     )
 
-    // Clear reply-to after sending
+    // Preserve reply-to for streaming indicators, clear from InputBar
+    if (replyToMessage) setStreamingReplyTo(replyToMessage)
     setReplyToMessage(null)
     setRunKey(k => k + 1)
   }, [selected, streaming, agents, replyToMessage])
@@ -309,6 +312,7 @@ export default function App() {
             intermediateTexts={intermediateTexts}
             agents={agents}
             replyToMessage={replyToMessage}
+            streamingReplyTo={streamingReplyTo}
             onSetReplyTo={handleSetReplyTo}
             runKey={runKey}
           />

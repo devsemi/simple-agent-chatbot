@@ -134,6 +134,7 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
         agentName: agent.name,
         agentAvatar: agent.avatar,
       }
+      if (replyToMessageId) msg.replyToMessageId = replyToMessageId
       if (toolUses.length > 0) msg.toolUses = toolUses
       await storage.appendMessage(id, msg)
       safeSend('stream:end', { agentId, result })

@@ -146,6 +146,48 @@
   max-width: 100%;
 }
 
+/* ── Reply-to indicator ──────────────────────────────────── */
+
+.replyIndicator {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  margin-bottom: 4px;
+  border-left: 2px solid var(--accent);
+  border-radius: 2px;
+  font-size: 11px;
+  color: var(--text-muted);
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.replyIndicatorAvatar {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.replyIndicatorAvatar svg {
+  width: 8px;
+  height: 8px;
+}
+
+.replyIndicatorName {
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.replyIndicatorText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ── Collapsed bubble ────────────────────────────────────── */
 
 .collapsed {

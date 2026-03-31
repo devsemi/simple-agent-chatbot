@@ -5,6 +5,13 @@ const crypto = require('crypto')
 const config = require('./config')
 
 const HOME = os.homedir()
+const path = require('path')
+const GEMINI_CWD = path.join(HOME, '.claude-chatbot', 'gemini-cwd')
+
+// Ensure the empty cwd directory exists
+if (!fs.existsSync(GEMINI_CWD)) {
+  fs.mkdirSync(GEMINI_CWD, { recursive: true })
+}
 let _geminiPath = null
 const DEBUG = !!process.env.DEBUG_GEMINI
 
@@ -96,7 +103,7 @@ function sendMessage(userMessage, summary, history, onChunk, onRateLimit, onTool
     debugSection('USER MESSAGE (-p)', userMessage)
 
     const env = tempFile ? { ...process.env, GEMINI_SYSTEM_MD: tempFile } : { ...process.env }
-    const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'], cwd: HOME, env })
+    const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'], cwd: GEMINI_CWD, env })
 
     let buffer = ''
     let resultText = ''
@@ -257,7 +264,7 @@ function generateSummary(conversationId, existingSummary, newMessages, onSuccess
   ]
 
   const env = { ...process.env, GEMINI_SYSTEM_MD: tempFile }
-  const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'], cwd: HOME, env })
+  const proc = spawn(cli, args, { stdio: ['pipe', 'pipe', 'pipe'], cwd: GEMINI_CWD, env })
 
   let timedOut = false
   const timeout = setTimeout(() => {

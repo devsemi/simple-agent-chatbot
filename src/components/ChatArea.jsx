@@ -14,7 +14,7 @@ function MarkdownContent({ children }) {
   )
 }
 
-export default function ChatArea({ conversation, streamingTexts, streaming, searchStatuses, pendingAgentIds, finishedAgentIds, streamErrors, intermediateTexts, agents, replyToMessage, onSetReplyTo, runKey }) {
+export default function ChatArea({ conversation, streamingTexts, streaming, searchStatuses, pendingAgentIds, finishedAgentIds, streamErrors, intermediateTexts, agents, replyToMessage, streamingReplyTo, onSetReplyTo, runKey }) {
   const bottomRef = useRef(null)
   const [copiedId, setCopiedId] = useState(null)
   const [collapsedMap, setCollapsedMap] = useState({})
@@ -52,12 +52,26 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
   const allAgents = agents || []
   const latestRunStart = getLatestRunStart(messages)
 
+  // Build a message-like object from streamingReplyTo for rendering reply indicators on streaming bubbles
+  const streamingReplyToMsg = streamingReplyTo ? {
+    role: 'assistant',
+    content: streamingReplyTo.content,
+    agentName: streamingReplyTo.agentName,
+    agentAvatar: streamingReplyTo.agentAvatar,
+    agentProvider: streamingReplyTo.agentProvider,
+  } : null
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [conversation?.messages, streamingTexts])
 
   if (!conversation) {
     return <div className={styles.empty}>No conversations yet. Click + to start one.</div>
+  }
+
+  function getReplyToMessage(msg) {
+    if (!msg.replyToMessageId) return null
+    return messages.find(m => m.timestamp === msg.replyToMessageId || m.id === msg.replyToMessageId) || null
   }
 
   function getAgentInfo(msg) {
@@ -71,6 +85,32 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
     }
   }
 
+  function renderReplyIndicator(replyToMsg) {
+    if (!replyToMsg) return null
+    const rAgent = replyToMsg.role === 'assistant'
+      ? (getAgentInfo(replyToMsg) || {
+          name: replyToMsg.agentName || 'Agent',
+          avatar: replyToMsg.agentAvatar || 'bot',
+          provider: replyToMsg.agentProvider || 'claude',
+        })
+      : null
+    return (
+      <div className={styles.replyIndicator}>
+        {rAgent && (
+          <div className={[styles.replyIndicatorAvatar, { claude: styles.avatarClaude, codex: styles.avatarCodex, gemini: styles.avatarGemini }[rAgent.provider] || styles.avatarClaude].join(' ')}>
+            {(AVATARS.find(a => a.key === rAgent.avatar) || AVATARS[0]).icon}
+          </div>
+        )}
+        <span className={styles.replyIndicatorName}>
+          {rAgent ? rAgent.name : 'You'}
+        </span>
+        <span className={styles.replyIndicatorText}>
+          {replyToMsg.content.length > 60 ? replyToMsg.content.slice(0, 60) + '…' : replyToMsg.content}
+        </span>
+      </div>
+    )
+  }
+
   return (
     <div className={styles.root}>
       {messages.map((msg, i) => {
@@ -78,6 +118,8 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
         const msgId = msg.timestamp || i
         const canReply = msg.role === 'assistant' && !(pendingAgentIds || []).includes(msg.agentId)
         const collapsed = msg.role === 'assistant' && isCollapsed(msgId, i)
+
+        const replyTo = msg.role === 'assistant' ? getReplyToMessage(msg) : null
 
         return (
           <div key={msgId} className={msg.role === 'user' ? styles.userRow : undefined}>
@@ -92,6 +134,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
             )}
 
             <div className={styles.bubbleGroup}>
+              {renderReplyIndicator(replyTo)}
               <div
                 className={[
                   styles.bubble,
@@ -175,15 +218,18 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
               </div>
               <span className={styles.agentBubbleName}>{agentName}</span>
             </div>
-            {error ? (
-              <div className={[styles.bubble, styles.errorBubble].join(' ')}>
-                {error}
-              </div>
-            ) : (
-              <div className={styles.bubble}>
-                <MarkdownContent>{text}</MarkdownContent>
-              </div>
-            )}
+            <div className={styles.bubbleGroup}>
+              {renderReplyIndicator(streamingReplyToMsg)}
+              {error ? (
+                <div className={[styles.bubble, styles.errorBubble].join(' ')}>
+                  {error}
+                </div>
+              ) : (
+                <div className={styles.bubble}>
+                  <MarkdownContent>{text}</MarkdownContent>
+                </div>
+              )}
+            </div>
           </div>
         )
       })}
@@ -207,23 +253,26 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
               </div>
               <span className={styles.agentBubbleName}>{agentName}</span>
             </div>
-            {error ? (
-              <div className={[styles.bubble, styles.errorBubble].join(' ')}>
-                {error}
-              </div>
-            ) : text ? (
-              <div className={[styles.bubble, styles.streaming].join(' ')}>
-                <MarkdownContent>{text}</MarkdownContent>
-              </div>
-            ) : status ? (
-              <div className={styles.status}>
-                {status === 'searching' ? 'Searching the web…' : 'Fetching page…'}
-              </div>
-            ) : intermediate ? (
-              <div className={styles.status}>{intermediate}</div>
-            ) : (
-              <div className={styles.status}>Thinking…</div>
+            <div className={styles.bubbleGroup}>
+              {renderReplyIndicator(streamingReplyToMsg)}
+              {error ? (
+                <div className={[styles.bubble, styles.errorBubble].join(' ')}>
+                  {error}
+                </div>
+              ) : text ? (
+                <div className={[styles.bubble, styles.streaming].join(' ')}>
+                  <MarkdownContent>{text}</MarkdownContent>
+                </div>
+              ) : status ? (
+                <div className={styles.status}>
+                  {status === 'searching' ? 'Searching the web…' : 'Fetching page…'}
+                </div>
+              ) : intermediate ? (
+                <div className={styles.status}>{intermediate}</div>
+              ) : (
+                <div className={styles.status}>Thinking…</div>
             )}
+            </div>
           </div>
         )
       })}

@@ -40,14 +40,14 @@ The app has two processes that communicate via IPC:
 | `electron/claude.js` | Claude CLI: path resolution, `checkCLI`, `estimateTokens`, `computeTokenBudgetCap`, `buildSharedTranscript`, `buildFullSystemPrompt` (6-section layout), message subprocess, summary subprocess |
 | `electron/codex.js` | Codex CLI: path resolution, `checkCLI`, `sendMessage`, `generateSummary`; JSONL event parsing, combined prompt (no `--system-prompt` flag), debug logging (yellow `[codex]` tag) |
 | `electron/gemini.js` | Gemini CLI: path resolution, `checkCLI`, `sendMessage`, `generateSummary`; JSONL delta streaming, `GEMINI_SYSTEM_MD` temp file for system prompt, debug logging (green `[gemini]` tag) |
-| `src/App.jsx` | Root state: conversation list, selected, streaming, per-agent streaming maps (streamingTexts, searchStatuses, pendingAgentIds, finishedAgentIds, intermediateTexts, streamErrors), replyToMessage state (id, agentName, agentAvatar, agentProvider, content, contentPreview), runKey (collapse reset), thresholds, providerStatus (`{ claude: bool, codex: bool, gemini: bool }`), agent roster, agentEditorOpen |
-| `src/App.module.css` | Layout shell styles (root, layout, main, banner, errorScreen) |
+| `src/App.jsx` | Root state: conversation list, selected, streaming, per-agent streaming maps (streamingTexts, searchStatuses, pendingAgentIds, finishedAgentIds, intermediateTexts, streamErrors), replyToMessage state (id, agentName, agentAvatar, agentProvider, content, contentPreview), streamingReplyTo (preserved during streaming for reply indicators on agent bubbles), runKey (collapse reset), thresholds, providerStatus (`{ claude: bool, codex: bool, gemini: bool }`), agent roster, agentEditorOpen |
+| `src/App.module.css` | Layout shell styles (root, layout, main with overflow:hidden, banner, errorScreen) |
 | `src/components/Sidebar.jsx` | Conversation list, New button, CSS-only hover actions for rename/delete (no hoveredId state), agent roster section replacing single agent footer |
 | `src/components/Sidebar.module.css` | Sidebar styles; hover/focus enhancements via `:hover`; editing guard via `.item.editing:hover .actions` |
 | `src/components/TopBar.jsx` | Conversation title with '...' actions menu (rename/delete), agent avatar row, [+] add-agent dropdown, context stats bar (3 groups: conversation, summary, unsummarized thresholds) |
 | `src/components/TopBar.module.css` | TopBar styles |
-| `src/components/ChatArea.jsx` | Message history + streaming display (react-markdown), agent-labeled bubbles, per-agent streaming, action bar (copy/reply/collapse) below assistant bubbles, auto-collapse for old runs |
-| `src/components/ChatArea.module.css` | Bubble variants, streaming states, bubbleGroup, actionBar, collapsed styles, reduced-motion support |
+| `src/components/ChatArea.jsx` | Message history + streaming display (react-markdown), agent-labeled bubbles, per-agent streaming, action bar (copy/reply/collapse) below assistant bubbles, auto-collapse for old runs, reply-to indicators on assistant bubbles (persisted + streaming) |
+| `src/components/ChatArea.module.css` | Bubble variants, streaming states, bubbleGroup, actionBar, collapsed, replyIndicator styles, reduced-motion support |
 | `src/components/AgentEditorModal.jsx` | Modal for add/edit/delete agent profile (avatar, name, provider, model, instruction); provider toggle (Claude/Codex) with provider-aware model lists; Codex disabled when CLI not found; name validation (alphanumeric + underscore/hyphen, unique) |
 | `src/components/AgentEditorModal.module.css` | Agent editor modal styles |
 | `src/components/InputBar.jsx` | Textarea, Send, IME-safe Enter handling, @mention autocomplete (including `@all`), reply-to quoted block |
@@ -119,7 +119,7 @@ GEMINI_SYSTEM_MD=/tmp/gemini-<uuid>.md \
   --approval-mode yolo
 ```
 
-Gemini uses `GEMINI_SYSTEM_MD` env var to inject the system prompt via a temp file, replacing Gemini's default coding-assistant system prompt (~3,100 token savings vs combined prompt approach). The temp file is written before spawning and cleaned up in the `close`/`error` handlers.
+Gemini uses `GEMINI_SYSTEM_MD` env var to inject the system prompt via a temp file, replacing Gemini's default coding-assistant system prompt (~3,100 token savings vs combined prompt approach). The temp file is written before spawning and cleaned up in the `close`/`error` handlers. Subprocesses spawn with `cwd` set to `~/.claude-chatbot/gemini-cwd/` — a dedicated empty directory. Unlike Claude/Codex which use `$HOME`, Gemini CLI scans its cwd directory tree on startup; using `$HOME` or `/tmp` causes EPERM errors or significant startup delay from scanning thousands of files.
 
 Key flags:
 
@@ -172,7 +172,7 @@ Timestamps are UTC in storage, displayed as local time in UI.
    - `stream:intermediate` — pre-tool text from `assistant` events that also contain `tool_use` blocks (shown as muted status text, not in bubble)
    - `stream:tool-start` — tool name (shows "Searching the web…" / "Fetching page…")
    - `stream:rate-limit` — rate limit info; renderer shows a timed banner
-5. On `result` event per agent: strips any intermediate (pre-tool) text from the authoritative result before saving to disk (with `toolUses` array if any), emits `stream:end` with agent id. Agent moves from `pendingAgentIds` to `finishedAgentIds` — its streamed text stays visible as a static bubble until disk reload
+5. On `result` event per agent: strips any intermediate (pre-tool) text from the authoritative result before saving to disk (with `toolUses` array and `replyToMessageId` if present), emits `stream:end` with agent id. Agent moves from `pendingAgentIds` to `finishedAgentIds` — its streamed text stays visible as a static bubble until disk reload
 6. After all agents finish: main process evaluates hybrid summary trigger (token threshold OR message count threshold) and fires `generateSummary` if needed (with pending-refresh support for in-flight jobs); emits `stream:all-done`; renderer reloads conversation from disk to update UI
 
 ## Security
@@ -200,7 +200,8 @@ Timestamps are UTC in storage, displayed as local time in UI.
 - **Per-agent streaming bubbles** — each agent's response streams into its own bubble labeled with the agent's avatar and name. Bubbles appear in the order agents were activated.
 - **"offline" badge for deleted agents** — if an agent has been soft-deleted, their bubbles display an "offline" badge instead of the normal avatar indicator.
 - **@mention autocomplete** — typing `@` in the input bar opens a popover listing available agents; selecting one inserts the mention (Tab or Enter to select, arrow keys to navigate, Escape to dismiss). Mentions route the message to the named agent(s). `@all` appears as the first autocomplete option and targets all non-deleted agents in the roster (not just the conversation's active agents), so it works in new and existing conversations alike.
-- **Reply-to (mark) flow** — clicking "Reply" in the action bar below an assistant bubble sets `replyToMessage` state; InputBar renders an expandable quoted block above the textarea showing agent avatar, name, and message content (2-line preview, click to expand/collapse). On send, the marked message ID passes through IPC as `replyToMessageId`; the main process always injects a `<task>` block with the highlighted message content into the system prompt. Only one mark at a time; clears after send or on ✕ click. Only assistant bubbles are markable; streaming bubbles are not.
+- **Reply-to (mark) flow** — clicking "Reply" in the action bar below an assistant bubble sets `replyToMessage` state; InputBar renders an expandable quoted block above the textarea showing agent avatar, name, and message content (2-line preview, click to expand/collapse). On send, the marked message ID passes through IPC as `replyToMessageId`; the main process always injects a `<task>` block with the highlighted message content into the system prompt. Only one mark at a time; clears after send or on ✕ click. Only assistant bubbles are markable; streaming bubbles are not. `replyToMessageId` is persisted on both user and assistant messages.
+- **Reply-to indicator on assistant bubbles** — assistant response bubbles that were triggered by a reply-to show a compact single-line indicator above the bubble: accent left border, replied-to agent's provider-colored avatar (14px), name, and truncated content (60 chars). Visible during streaming (via `streamingReplyTo` state preserved from send until `stream:all-done`) and after disk reload (via persisted `replyToMessageId`). User bubbles do not show the indicator (the InputBar quote already serves that purpose before sending).
 - **Action bar** — below each assistant bubble, a persistent action bar shows Copy, Reply, and Show more/Show less buttons (11px text with 12px SVG icons). User bubbles have no action bar. Copy copies raw markdown text; icon swaps to checkmark for 1.5s. Reply sets the reply-to quoted block. Show more/less toggles collapse state.
 - **Auto-collapse for old runs** — assistant messages before the latest run (last user message + subsequent responses) are auto-collapsed to `max-height: 4.8em` (~3 lines) with `overflow: hidden`. Latest run messages are fully expanded. Sending a new message resets collapse state via `runKey`. Users can manually toggle any message. Collapse state is per-message via `collapsedMap`.
 - **Bubble alignment** — user message bubbles are right-aligned; agent response bubbles are left-aligned. Each bubble is wrapped in a `.bubbleGroup` container that constrains `max-width: 75%`.
@@ -245,6 +246,14 @@ Rules derived from bugs found during development. Check these before shipping ch
 11. **Use CSS custom properties for shared design tokens across CSS Modules.** CSS Modules scope class names per-component, but `var(--token)` crosses module boundaries naturally. Define color tokens (like provider colors) in `theme.css` `:root`, then reference via `var()` in each module's variant classes. This gives a single source of truth without `composes` imports or `:global()` hacks. The 2-line variant classes (`.avatarClaude`, `.avatarCodex`) are trivially duplicated per module — the vars prevent the hex values from diverging.
 
 12. **Use `inline-flex` for content-hugging flex containers, not `flex`.** When a child (like an action bar) uses `justify-content: flex-end` to right-align within its parent, the parent must shrink-wrap to content width — otherwise it stretches to fill the outer container and the child ends up at the far edge of the screen. Use `display: inline-flex` (not `flex`) on wrappers like `.bubbleGroup` that need to match the width of their content (the bubble) rather than the width of the page.
+
+13. **Nested flex columns need `overflow: hidden` to constrain children.** If a flex column (`.main`) contains a `flex: 1` child with `overflow-y: auto` (ChatArea), the child can expand `.main` beyond its allocated space instead of scrolling internally — pushing siblings (InputBar) off-screen. Add `overflow: hidden` on `.main` to force the child to respect its flex allocation.
+
+### CLI Subprocess Management
+
+14. **Gemini CLI scans its cwd on startup — use a dedicated empty directory.** Unlike Claude/Codex, Gemini scans the directory tree of its working directory before responding. Using `$HOME` causes EPERM on macOS restricted directories; using `/tmp` (resolves to `/private/var/folders/.../T/`) scans thousands of temp files, adding significant startup delay. Solution: use `~/.claude-chatbot/gemini-cwd/`, a dedicated empty directory created on first use.
+
+15. **Preserve transient UI state across streaming phases.** State cleared on send (like `replyToMessage`) is unavailable to streaming bubbles. If streaming bubbles need that data, copy it to a parallel state (e.g. `streamingReplyTo`) before clearing, and clean up on `stream:all-done`. This avoids the "indicator appears only after disk reload" gap.
 
 ## Known Issues
 
