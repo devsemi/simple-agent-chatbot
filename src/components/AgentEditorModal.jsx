@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import styles from './AgentEditorModal.module.css'
 import AVATARS from '../avatars.jsx'
 import { randomUUID } from '../idUtil.js'
@@ -23,6 +23,18 @@ export default function AgentEditorModal({ agent, existingNames, providerStatus,
   const [provider, setProvider] = useState(agent?.provider || 'claude')
   const [model, setModel] = useState(agent?.model || 'sonnet')
   const [avatar, setAvatar] = useState(agent?.avatar || 'bot')
+  const [localProviderStatus, setLocalProviderStatus] = useState(providerStatus)
+  const pollRef = useRef(null)
+
+  useEffect(() => {
+    setLocalProviderStatus(providerStatus)
+  }, [providerStatus])
+
+  useEffect(() => {
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current)
+    }
+  }, [])
 
   const handleKeyDown = useCallback((e) => {
     if (e.key === 'Escape') onClose()
@@ -50,8 +62,17 @@ export default function AgentEditorModal({ agent, existingNames, providerStatus,
   }
 
   function handleVerify(providerName) {
-    // Will be wired to IPC in a later task
-    console.log('Verify provider:', providerName)
+    window.api.verifyProvider(providerName)
+    let elapsed = 0
+    const interval = setInterval(async () => {
+      elapsed += 3000
+      const status = await window.api.checkProviders()
+      setLocalProviderStatus(status)
+      if (status[providerName] || elapsed >= 60000) {
+        clearInterval(interval)
+      }
+    }, 3000)
+    pollRef.current = interval
   }
 
   function handleSave() {
@@ -111,7 +132,7 @@ export default function AgentEditorModal({ agent, existingNames, providerStatus,
             <div className={styles.label}>Provider</div>
             <div className={styles.modelRow}>
               {PROVIDERS.map(p => {
-                const available = providerStatus?.[p] !== false
+                const available = localProviderStatus?.[p] !== false
                 if (!available) {
                   return (
                     <button
