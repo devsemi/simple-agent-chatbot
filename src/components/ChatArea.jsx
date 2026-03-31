@@ -173,8 +173,8 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
         const bubbleContent = (
           <>
             <div
-              className={cx(styles.bubble, styles[msg.role], collapsed && styles.collapsed)}
-              onClick={collapsed ? () => toggleCollapse(msgId) : undefined}
+              className={cx(styles.bubble, styles[msg.role], collapsed && styles.collapsed, msg.role === 'assistant' && styles.clickable)}
+              onClick={msg.role === 'assistant' ? () => toggleCollapse(msgId) : undefined}
             >
               {msg.role === 'user'
                 ? msg.content
