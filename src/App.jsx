@@ -170,6 +170,7 @@ export default function App() {
     const convId = selected.id
     const convSummary = selected.summary || ''
     const convMessages = selected.messages
+    const convSummarizedCount = selected.summarizedMessageCount || 0
 
     // Resolve target agents from IDs
     const activeIds = selected.activeAgentIds || []
@@ -253,7 +254,8 @@ export default function App() {
       convSummary,
       convMessages,
       targetAgents.map(a => ({ id: a.id, name: a.name, instruction: a.instruction, model: a.model, avatar: a.avatar, provider: a.provider || 'claude' })),
-      replyToMessage?.id || null
+      replyToMessage?.id || null,
+      convSummarizedCount
     )
 
     // Preserve reply-to for streaming indicators, clear from InputBar

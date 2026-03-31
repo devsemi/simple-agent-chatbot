@@ -39,7 +39,7 @@ ipcMain.handle('conversations:delete', (_e, id) => {
   return storage.deleteConversation(id)
 })
 
-ipcMain.handle('conversations:send-message', async (event, id, userMessage, summary, history, agents, replyToMessageId) => {
+ipcMain.handle('conversations:send-message', async (event, id, userMessage, summary, history, agents, replyToMessageId, summarizedMessageCount) => {
   validateId(id)
   const win = BrowserWindow.fromWebContents(event.sender)
   if (!win) return { ok: false, error: 'Window not found' }
@@ -71,16 +71,21 @@ ipcMain.handle('conversations:send-message', async (event, id, userMessage, summ
     }
   }
 
-  // Token-budget history cap
+  // Exclude already-summarized messages from transcript (summary covers them)
+  const unsummarizedMessages = summarizedMessageCount > 0
+    ? fullMessages.slice(summarizedMessageCount)
+    : fullMessages
+
+  // Token-budget history cap (applied to unsummarized messages only)
   const numActiveAgents = targetAgents.length
-  const historyCap = computeTokenBudgetCap(fullMessages)
+  const historyCap = computeTokenBudgetCap(unsummarizedMessages)
 
   // Build per-agent system prompts
   const systemPrompts = {}
   for (const agent of targetAgents) {
     systemPrompts[agent.id] = buildFullSystemPrompt({
       summary,
-      messages: fullMessages,
+      messages: unsummarizedMessages,
       agents: allAgentRoster,
       agentName: agent.name,
       agentInstruction: agent.instruction,
