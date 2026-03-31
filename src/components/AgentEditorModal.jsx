@@ -49,6 +49,11 @@ export default function AgentEditorModal({ agent, existingNames, providerStatus,
     setModel(PROVIDER_DEFAULT_MODEL[newProvider])
   }
 
+  function handleVerify(providerName) {
+    // Will be wired to IPC in a later task
+    console.log('Verify provider:', providerName)
+  }
+
   function handleSave() {
     if (!canSave) return
     const base = agent || { id: randomUUID() }
@@ -107,14 +112,24 @@ export default function AgentEditorModal({ agent, existingNames, providerStatus,
             <div className={styles.modelRow}>
               {PROVIDERS.map(p => {
                 const available = providerStatus?.[p] !== false
+                if (!available) {
+                  return (
+                    <button
+                      key={p}
+                      className={styles.verifyBtn}
+                      onClick={() => handleVerify(p)}
+                    >
+                      Verify {p}
+                    </button>
+                  )
+                }
                 return (
                   <button
                     key={p}
-                    className={[styles.modelBtn, provider === p && styles.active, !available && styles.disabled].filter(Boolean).join(' ')}
-                    onClick={() => available && handleProviderChange(p)}
-                    disabled={!available}
-                    title={!available ? `${p} CLI not found` : ''}
+                    className={[styles.modelBtn, provider === p && styles.active].filter(Boolean).join(' ')}
+                    onClick={() => handleProviderChange(p)}
                   >
+                    <span className={styles.greenDot} />
                     {p}
                   </button>
                 )

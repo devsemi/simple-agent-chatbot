@@ -136,9 +136,32 @@
   border-color: var(--text-muted);
 }
 
-.modelBtn.disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.greenDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  display: inline-block;
+  margin-right: 6px;
+}
+
+.verifyBtn {
+  flex: 1;
+  padding: 8px 0;
+  text-align: center;
+  background: #1a2a3a;
+  border: 1px solid #2a5a8a;
+  border-radius: 8px;
+  color: #68a4e8;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 150ms ease;
+}
+
+.verifyBtn:hover {
+  border-color: #68a4e8;
+  filter: brightness(1.15);
 }
 
 .modelBtn.active {
