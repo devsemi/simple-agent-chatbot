@@ -176,6 +176,12 @@ ipcMain.handle('providers:check', () => ({
   gemini: geminiModule.checkCLI(),
 }))
 
+ipcMain.handle('provider:verify', (_e, providerName) => {
+  const modules = { claude: claudeModule, codex: codexModule, gemini: geminiModule }
+  const mod = modules[providerName]
+  if (mod?.launchAuth) mod.launchAuth()
+})
+
 ipcMain.handle('agents:load', () => storage.loadAgents())
 
 ipcMain.handle('agents:save', (_e, data) => {

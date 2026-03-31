@@ -322,4 +322,14 @@ function generateSummary(conversationId, existingSummary, newMessages, onSuccess
   })
 }
 
-module.exports = { resolveCLI, checkCLI, sendMessage, generateSummary }
+function launchAuth() {
+  const cliPath = resolveCLI() || 'gemini'
+  require('child_process').execFile('/usr/bin/osascript', [
+    '-e', `tell application "Terminal" to do script "${cliPath}"`,
+    '-e', 'tell application "Terminal" to activate',
+  ], (err) => {
+    if (err) console.error('[gemini] launchAuth error:', err.message)
+  })
+}
+
+module.exports = { resolveCLI, checkCLI, sendMessage, generateSummary, launchAuth }

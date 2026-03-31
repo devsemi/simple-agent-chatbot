@@ -292,4 +292,14 @@ function generateSummary(conversationId, existingSummary, newMessages, onSuccess
   })
 }
 
-module.exports = { resolveCLI, checkCLI, sendMessage, generateSummary }
+function launchAuth() {
+  const cliPath = resolveCLI() || 'codex'
+  require('child_process').execFile('/usr/bin/osascript', [
+    '-e', `tell application "Terminal" to do script "${cliPath} login"`,
+    '-e', 'tell application "Terminal" to activate',
+  ], (err) => {
+    if (err) console.error('[codex] launchAuth error:', err.message)
+  })
+}
+
+module.exports = { resolveCLI, checkCLI, sendMessage, generateSummary, launchAuth }

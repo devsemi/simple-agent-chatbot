@@ -57,6 +57,7 @@ contextBridge.exposeInMainWorld('api', {
 
   // Provider CLI checks
   checkProviders: () => ipcRenderer.invoke('providers:check'),
+  verifyProvider: (provider) => ipcRenderer.invoke('provider:verify', provider),
 
   // Config
   getThresholds: () => ipcRenderer.invoke('config:thresholds'),

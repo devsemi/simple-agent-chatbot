@@ -413,4 +413,14 @@ function checkCLI() {
   return !!resolveCLI()
 }
 
-module.exports = { resolveCLI, checkCLI, estimateTokens, computeTokenBudgetCap, buildSharedTranscript, buildFullSystemPrompt, sendMessage, generateSummary, INJECTION_GUARD }
+function launchAuth() {
+  const cliPath = resolveCLI() || 'claude'
+  require('child_process').execFile('/usr/bin/osascript', [
+    '-e', `tell application "Terminal" to do script "${cliPath} auth"`,
+    '-e', 'tell application "Terminal" to activate',
+  ], (err) => {
+    if (err) console.error('[claude] launchAuth error:', err.message)
+  })
+}
+
+module.exports = { resolveCLI, checkCLI, estimateTokens, computeTokenBudgetCap, buildSharedTranscript, buildFullSystemPrompt, sendMessage, generateSummary, INJECTION_GUARD, launchAuth }
