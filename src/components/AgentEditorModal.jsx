@@ -62,6 +62,7 @@ export default function AgentEditorModal({ agent, existingNames, providerStatus,
   }
 
   function handleVerify(providerName) {
+    if (pollRef.current) clearInterval(pollRef.current)
     window.api.verifyProvider(providerName)
     let elapsed = 0
     const interval = setInterval(async () => {
