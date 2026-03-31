@@ -108,6 +108,11 @@
   color: var(--text-secondary);
 }
 
+.llmChip {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
 .offlineAgent .agentBubbleAvatar {
   opacity: 0.4;
 }

@@ -25,7 +25,7 @@ function resolveAvatarIcon(key) {
   return AVATAR_ICON_MAP.get(key) || DEFAULT_AVATAR_ICON
 }
 
-function AgentBubbleWrapper({ name, avatar, provider, isOffline, replyIndicator, children }) {
+function AgentBubbleWrapper({ name, avatar, provider, model, isOffline, replyIndicator, children }) {
   return (
     <div>
       <div className={cx(styles.agentHeader, isOffline && styles.offlineAgent)}>
@@ -33,6 +33,7 @@ function AgentBubbleWrapper({ name, avatar, provider, isOffline, replyIndicator,
           {resolveAvatarIcon(avatar)}
         </div>
         <span className={styles.agentBubbleName}>{name}</span>
+        {provider && model && <span className={styles.llmChip}>· {provider}/{model}</span>}
         {isOffline && <span className={styles.offlineBadge}>offline</span>}
       </div>
       <div className={styles.bubbleGroup}>
@@ -116,6 +117,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
       name: agent?.name || 'Agent',
       avatar: agent?.avatar || 'bot',
       provider: agent?.provider || 'claude',
+      model: agent?.model || '',
       isOffline: !!agent?.deletedAt,
     }
   }
@@ -127,6 +129,8 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
       ...info,
       name: msg.agentName || info.name,
       avatar: msg.agentAvatar || info.avatar,
+      provider: msg.agentProvider || info.provider,
+      model: msg.agentModel || info.model,
     }
   }
 
@@ -224,6 +228,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
               name={agentInfo.name}
               avatar={agentInfo.avatar}
               provider={agentInfo.provider}
+              model={agentInfo.model}
               isOffline={agentInfo.isOffline}
               replyIndicator={renderReplyIndicator(replyTo)}
             >
@@ -254,6 +259,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
             name={agentInfo.name}
             avatar={agentInfo.avatar}
             provider={agentInfo.provider}
+            model={agentInfo.model}
             replyIndicator={renderReplyIndicator(streamingReplyToMsg)}
           >
             {error ? (
@@ -283,6 +289,7 @@ export default function ChatArea({ conversation, streamingTexts, streaming, sear
             name={agentInfo.name}
             avatar={agentInfo.avatar}
             provider={agentInfo.provider}
+            model={agentInfo.model}
             replyIndicator={renderReplyIndicator(streamingReplyToMsg)}
           >
             {error ? (
