@@ -123,4 +123,4 @@ Tunable parameters in `electron/config.js`:
 
 ## License
 
-ISC
+MIT
