@@ -1,5 +1,30 @@
+# Dependencies
 node_modules/
+
+# Build output
 dist/
+
+# macOS
 .DS_Store
+
+# Editor
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Development artifacts (personal dev docs — not relevant to public repo)
+docs/query-example/
+docs/reference/
+docs/superpowers/
+
+# Claude Code / Superpowers
 .worktrees/
 .superpowers/
+.claude/

@@ -4,6 +4,105 @@ All notable changes to this project are documented here.
 
 ---
 
+## [1.0.0] — 2026-04-01
+
+Production-ready release with three LLM providers and polished UI.
+
+### Added
+
+- **Gemini CLI integration** — third LLM provider (`electron/gemini.js`). Uses `GEMINI_SYSTEM_MD` temp file for system prompt injection. Streams via `--output-format stream-json` with incremental text deltas. Dedicated empty cwd (`~/.claude-chatbot/gemini-cwd/`) to avoid EPERM and startup scan delays.
+- **Provider availability indicators** — agent editor shows green dot on available providers; unavailable providers show a "Verify" button that opens Terminal with the provider's auth command (`claude auth`, `codex login`, `gemini`) and polls until auth succeeds.
+- **Provider/model chip** — agent bubble headers show `· provider/model` (e.g. "· claude/sonnet") as muted text.
+- **Click-to-collapse** — clicking an assistant bubble body toggles collapse (both expand and collapse). Works with auto-collapse state for first-click correctness.
+- **Copy on user bubbles** — copy button added to user message action bar.
+
+### Changed
+
+- Provider-colored avatars applied consistently across all UI surfaces (sidebar, TopBar, chat bubbles, autocomplete, reply-to quote). Claude = warm amber, Codex = mint green, Gemini = blue.
+- Provider chips in sidebar roster show colored provider name next to model.
+
+### Fixed
+
+- Clear previous poll interval before starting new verify attempt.
+- Click-to-collapse now toggles both ways (was expand-only).
+- Exclude already-summarized messages from shared transcript to prevent duplicate context.
+
+---
+
+## [0.6.0] — 2026-03-30
+
+Codex CLI integration and multi-provider architecture.
+
+### Added
+
+- **Codex CLI integration** — second LLM provider (`electron/codex.js`). Uses combined prompt (no `--system-prompt` flag), JSONL event parsing, `--full-auto -s read-only` sandbox. Models: `gpt-5.4-mini`, `gpt-5.3-codex`, `gpt-5.4`.
+- **Provider selection in agent editor** — toggle between Claude, Codex, and Gemini per agent. Changing provider resets model to provider default. Unavailable providers are disabled.
+- **Provider model maps** — `PROVIDER_MODELS` and `PROVIDER_DEFAULT_MODEL` in `config.js` for per-provider model lists.
+- **Debug logging per provider** — color-coded: cyan `[claude]`, yellow `[codex]`, green `[gemini]`, magenta `[ipc]`. Driven by `DEBUG_CLAUDE=1`, `DEBUG_CODEX=1`, `DEBUG_GEMINI=1`.
+
+### Changed
+
+- `sendMessage` in IPC handler selects provider module per agent based on `agent.provider`.
+- Agent profile `provider` field validated on load — invalid providers reset to `'claude'`.
+
+---
+
+## [0.5.0] — 2026-03-30
+
+UI/UX improvements: action bar, auto-collapse, reply-to quoted block, context stats thresholds.
+
+### Added
+
+- **Action bar below bubbles** — Copy, Reply, and Show more/Show less buttons (11px text, 12px SVG icons). User bubbles show Copy only.
+- **Auto-collapse for old runs** — assistant messages before the latest run auto-collapse to ~3 lines. Manual toggle via click or Show more/less button.
+- **Reply-to quoted block** — expandable quote above InputBar textarea showing agent avatar, name, and message content (2-line preview, click to expand).
+- **Reply-to indicator on assistant bubbles** — single-line indicator above replied-to responses with provider-colored avatar, name, and truncated content.
+- **Context stats thresholds** — unsummarized tokens and message counts shown as fractions of configurable thresholds in the TopBar stats bar.
+- **Configurable thresholds IPC** — `config:thresholds` channel exposes summary trigger thresholds to renderer.
+
+### Changed
+
+- Default window size increased to 1400x900.
+- `prefers-reduced-motion: reduce` disables action button transitions.
+
+### Fixed
+
+- Action bar appearing on user bubbles (now assistant-only for Reply/Collapse).
+- CSS Modules global class scope issue with action bar styles.
+- `max-height` used for collapsed bubbles instead of `height` to avoid layout jumps.
+
+---
+
+## [0.4.0] — 2026-03-29
+
+Shared transcript context model, incremental fold summaries, and token-budget history cap.
+
+### Added
+
+- **Shared transcript model** — all agents see the full conversation history with `--- Speaker ---` separators. Agent's own responses labeled `--- You (Name) ---`. Replaces per-agent context isolation.
+- **6-section system prompt** — [1] injection guard, [2] agent instruction, [3] discussion rules (multi-agent only), [4] summary, [5] shared transcript, [6] task block (contextual).
+- **Incremental fold summary** — instead of re-summarizing the entire conversation, sends existing summary + only new unsummarized messages. Configurable provider/model (`SUMMARY_PROVIDER`, `SUMMARY_MODEL`). Hybrid trigger: token threshold OR message count threshold.
+- **Token-budget history cap** — walks backward from most recent message until `HISTORY_TOKEN_BUDGET` (default 6000 tokens) is reached, with `HISTORY_MSG_MIN` (default 6) minimum. Adaptive: short messages get more history.
+- **7-metric context stats bar** — TopBar shows conversation metrics in three visual clusters: conversation totals, summary state (fold count, coverage, compression, fresh/stale), and unsummarized progress toward thresholds.
+- **`@all` mention** — first option in autocomplete, targets all non-deleted agents in roster.
+- **Reply-to task block** — `<task>` block always injected when reply-to is set (no proximity skip).
+- **Configurable summary prompts** — `SUMMARY_PROMPT_INITIAL` and `SUMMARY_PROMPT_FOLD` templates in `config.js`.
+
+### Changed
+
+- Per-agent context isolation removed in favor of shared transcript.
+- Discussion injection pipeline (`discussion.js`) removed.
+- Sent context inspector removed in favor of terminal debug logging.
+- Summary generation moved from renderer-triggered to main-process-triggered (after `stream:all-done`).
+- `sendMessage` IPC accepts `replyToMessageId` and `summarizedMessageCount`.
+
+### Fixed
+
+- Pre-tool intermediate text stripped from CLI `result` event before saving to disk.
+- Empty transcript header and misleading task block on first message.
+
+---
+
 ## [0.3.0] — 2026-03-26
 
 Multi-agent conversations with per-agent context isolation.
@@ -14,32 +113,23 @@ Multi-agent conversations with per-agent context isolation.
 - **Agent profile editor** — modal for add/edit/delete agent profiles. Configures name (alphanumeric + underscore/hyphen, unique), instruction (personality), model (haiku/sonnet/opus), and avatar (predefined SVG icons). Soft-delete with `deletedAt` preserves past messages.
 - **@mention autocomplete** — typing `@` opens a popover listing available agents with fuzzy filtering. Tab or Enter to select, arrow keys to navigate, Escape to dismiss. Mentions route the message to the named agent(s).
 - **Per-agent streaming bubbles** — each agent's response streams into its own labeled bubble (avatar + name). Finished agents show their final text as static bubbles until disk reload (no flickering).
-- **Per-agent context isolation** — each agent's system prompt only includes its own prior responses and user messages targeted at it. Agents do not see other agents' responses or unrelated user messages.
-- **Intermediate text as status** — pre-tool text (e.g. "Let me search for that") from `assistant` events containing `tool_use` blocks is shown as muted status text (like "Thinking…"), not in the response bubble.
-- **Tool use tracking** — tool invocations (WebSearch, WebFetch) are recorded on assistant messages as a `toolUses` array and displayed as pill badges in the inspector's TOOLS USED section.
-- **TopBar agent status row** — avatars for each active agent below the conversation title, with [+] button to add agents to the conversation.
+- **Intermediate text as status** — pre-tool text from `assistant` events containing `tool_use` blocks is shown as muted status text, not in the response bubble.
+- **TopBar agent status row** — avatars for each active agent below the conversation title, with [+] button to add agents.
 - **Sidebar agent roster** — lists all non-deleted agents (avatar, name, model) with click-to-edit and [+] add button.
-- **"offline" badge** — soft-deleted agents' bubbles display an "offline" badge instead of the normal avatar indicator.
-- **Debug logging** — `npm run dev:electron-debug` enables color-coded terminal logs (cyan `[claude]`, magenta `[ipc]`) showing system prompts, stdin content, tool use events, and results. Driven by `DEBUG_CLAUDE=1` env var.
-- **Bubble alignment** — user message bubbles right-aligned; agent response bubbles left-aligned.
+- **"offline" badge** — soft-deleted agents' bubbles display an "offline" badge.
+- **Debug logging** — `npm run dev:electron-debug` with color-coded terminal logs.
+- **Bubble alignment** — user bubbles right-aligned; agent bubbles left-aligned.
 
 ### Changed
 
-- `@mentions` stripped from stdin before sending to CLI subprocess (routing handled by `targetAgentIds`).
-- `@mentions` stripped from user messages in history transcript sent to agents.
-- Inspector USER MESSAGE section now shows the triggering user message for assistant bubbles (not the assistant's own content).
-- Inspector supports agent selector tabs for user messages with multi-agent `sentSystemPrompts`.
-- `buildContextString` and `buildSystemPrompt` accept `agentId` for per-agent history filtering.
-- `stream:end` moves agents from `pendingAgentIds` to `finishedAgentIds` — streamed text stays visible until `stream:all-done` reloads from disk.
-- New IPC channels: `stream:intermediate` (pre-tool text), `stream:all-done` (all agents finished).
-- Conversation auto-naming strips `@mentions` from the first message.
+- `@mentions` stripped from stdin and history transcript before sending to CLI.
+- `stream:end` moves agents from `pendingAgentIds` to `finishedAgentIds` — streamed text stays visible until `stream:all-done`.
+- New IPC channels: `stream:intermediate`, `stream:all-done`.
 
 ### Fixed
 
-- Flickering bubbles during parallel streaming — agent's bubble would vanish between `stream:end` and disk reload.
-- Inspector showing assistant's own response text in the USER MESSAGE section instead of the triggering user message.
-- Other agents' responses appearing in an agent's context (e.g. KK seeing ZZ's response).
-- User messages directed at other agents leaking into an agent's history context.
+- Flickering bubbles during parallel streaming.
+- Other agents' responses leaking into an agent's context.
 
 ---
 
@@ -49,38 +139,25 @@ UI polish, web search, security hardening, and theming.
 
 ### Added
 
-- **CSS Modules** — all inline `style={{}}` objects replaced with scoped `.module.css` siblings for each component (`TopBar`, `InputBar`, `Sidebar`, `ChatArea`, `App`). Hover and focus enhancements added where inline styles previously couldn't reach: `:focus-within` glow on InputBar row, `:hover` on sidebar items / New button / action buttons / active send button / inspector close button, opacity fade on inspectable bubbles.
-- **Sidebar hover refactor** — `hoveredId` JS state removed entirely; rename/delete action buttons are now shown/hidden via CSS (`.item:hover .actions { display: flex }`). Editing guard uses `.item.editing:hover .actions { display: none }` with higher specificity to suppress actions while the rename input is active.
-- **Web search** — Claude can autonomously search the web (`WebSearch`) and fetch pages (`WebFetch`). UI shows "Searching the web…" or "Fetching page…" in the streaming area while tools are active, then transitions to the response text.
-- **Security hardening** — CSP via `session.defaultSession.webRequest.onHeadersReceived` registered once at app startup (not per-window) and meta tag (prod fallback); UUID validation on all IPC `id` params; `resolveCLI` no longer uses `shell: true`; stream listeners use `removeListener` with saved references.
-- **Prompt injection guard** — system prompt instructs Claude to ignore commands embedded in fetched web content that attempt to access or transmit conversation history.
-- **GFM markdown rendering** — `remark-gfm` plugin added; tables, strikethrough, and autolinks now render correctly. Prose and table CSS scoped to `.markdown-body`. Links styled with `--accent` color.
-- **Response timing label** — assistant bubbles show wall-clock response time (e.g. `3.2s`) in the bottom-right corner. Stored as `duration_ms` on the assistant message object; absent on old messages.
-- **Context inspector on assistant bubbles** — clicking an assistant bubble opens the "Context sent for this response" modal (previously triggered by clicking the user bubble). User bubbles are now inert. The inspector shows the system prompt context that was sent to produce that specific response.
-- Sent context inspector: click any assistant message bubble to see the exact `--system-prompt` injected into the Claude subprocess, formatted as numbered runs (Run 1, Run 2, …) with dividers, Markdown-rendered assistant content, and a prior-session summary section if present
-- Token estimate shown in the inspector header (`~N tokens`)
-- Gemini-inspired dark theme: CSS custom properties in `src/theme.css` (palette, typography, code blocks, dark scrollbars); all components updated to use `var(--*)` tokens
+- **CSS Modules** — all inline styles replaced with scoped `.module.css` per component. Unlocked hover/focus states.
+- **Web search** — Claude can autonomously use `WebSearch` and `WebFetch` tools. UI shows status indicators during tool use.
+- **Security hardening** — CSP registered once at app startup; UUID validation on IPC params; `resolveCLI` uses `execFileSync` (no shell); stream listener cleanup with saved references.
+- **Prompt injection guard** — system prompt instructs Claude to ignore commands in fetched web content.
+- **GFM markdown** — `remark-gfm` for tables, strikethrough, and autolinks.
+- **Response timing** — wall-clock duration shown on assistant bubbles.
+- **Dark theme** — Gemini-inspired palette via CSS custom properties in `theme.css`.
 
 ### Changed
 
-- `src/theme.css` now contains only global CSS custom properties and global selectors (markdown, scrollbars, code blocks). The `.chat-input` placeholder rules moved into `InputBar.module.css`.
-- `sendMessage` IPC call now includes `history` as a 4th argument — main process no longer reads conversation from disk to obtain history, eliminating a redundant `loadConversation` per turn.
-- History sent to Claude capped at last 20 messages (`HISTORY_CAP`); older turns are covered by the session summary.
-- Summary subprocess only fires on conversation switch when new messages exist since the last summary (tracked via `lastSummarized` ref).
-- `selectConversation` blocked while a stream is in progress — prevents the stale-closure bug where switching mid-stream would reload the wrong conversation.
-- `proc.stdout.setEncoding('utf8')` — Node now buffers partial multi-byte characters across chunks correctly.
-- `_summaryInProgress` entries are deleted (not set to `false`) after completion to avoid unbounded growth.
-- Rename and Delete controls moved from TopBar into sidebar conversation list items — revealed on hover via ✎ / ✕ icon buttons, with inline rename editing inside the sidebar item
-- TopBar simplified to display-only (shows conversation name only)
-- InputBar restyled as a pill-shaped input container with circular send button
-- User message bubbles use a dark blue tint (`--user-bubble-bg`); assistant bubbles use surface color
+- History capped at last 20 messages; older turns covered by summary.
+- Rename/Delete moved from TopBar to sidebar hover actions.
+- InputBar restyled as pill-shaped container.
 
 ### Fixed
 
-- Double-invocation of `onRename` when Enter keypress triggers both `onKeyDown` and the subsequent unmount-triggered `onBlur`; guarded with a ref flag
-- Sent context inspector showed "(no prior context)" for pre-existing messages and during streaming; fixed by reconstructing context from message history and attaching `sentContext` to optimistic messages
-- White scrollbar track and thumb visible against dark background; replaced with dark webkit scrollbar styles
-- Dev CSP now allows Vite HMR WebSocket (`ws://localhost:*`) and inline scripts (`unsafe-inline`) in `development` mode; production CSP remains strict.
+- Double `onRename` invocation on Enter + blur.
+- Dev CSP allows Vite HMR WebSocket.
+- Dark scrollbar styling.
 
 ---
 
@@ -88,29 +165,17 @@ UI polish, web search, security hardening, and theming.
 
 Initial working release.
 
-### Initial Features
+### Added
 
 - Project scaffold: Electron + Vite + React
-- Electron main process — window creation and app lifecycle (`electron/main.js`)
-- Preload IPC bridge — exposes `window.api` to renderer via `contextBridge` (`electron/preload.js`)
-- Storage layer — conversation and index JSON file I/O in `~/.claude-chatbot/conversations/` (`electron/storage.js`)
-- Claude CLI integration — message streaming and per-session summary generation (`electron/claude.js`)
-- IPC handlers — full conversation and messaging channel registration (`electron/ipc.js`)
-- React UI components: App, Sidebar, TopBar, ChatArea, InputBar (`src/`)
-- Multi-conversation sidebar with New button
-- Real-time streaming responses via `stream-json` output format
-- Markdown rendering in chat area via `react-markdown`
+- Electron main process, preload IPC bridge, storage layer, Claude CLI integration
+- React UI: App, Sidebar, TopBar, ChatArea, InputBar
+- Multi-conversation sidebar, real-time streaming, markdown rendering
 - Conversation summary generation for cross-session context
 
-### Bug Fixes
+### Fixed
 
-- Use `crypto.randomUUID` instead of `uuid` package (ESM incompatibility)
-- Move `index.html` to project root (Vite entry point location)
-- Guard `window.api` check — only available inside Electron renderer
-- Add `--disable-slash-commands` to prevent skill-invocation XML leaking into responses
-- Suppress superpowers hook preamble via `--append-system-prompt` then `--setting-sources project,local`
-- Don't send on Enter during IME composition (Chinese/Japanese/Korean input)
-- Suppress hook preamble via `--setting-sources`; add `react-markdown` for message rendering
-- Optimistically show user message bubble immediately on send
-- Pass full conversation history to each message for in-session context
-- Add `CLAUDE.md` architecture documentation
+- `crypto.randomUUID` instead of `uuid` package (ESM incompatibility)
+- `index.html` moved to project root (Vite entry point)
+- IME composition guard on Enter key
+- `--disable-slash-commands` and `--setting-sources` to suppress hook preamble
