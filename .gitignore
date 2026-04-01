@@ -24,6 +24,10 @@ docs/query-example/
 docs/reference/
 docs/superpowers/
 
+# Personal dev config
+.npmrc
+.markdownlint.json
+
 # Claude Code / Superpowers
 .worktrees/
 .superpowers/
