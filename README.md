@@ -1,3 +1,5 @@
+English | [繁體中文](README.zh-TW.md)
+
 # Simple Agent Chatbot
 
 A macOS desktop chatbot that lets you talk to multiple AI agents in the same conversation. Built with Electron + React, it spawns CLI subprocesses for each agent — supporting **Claude**, **Codex**, and **Gemini** as LLM providers.
@@ -31,7 +33,7 @@ Claude is the primary provider. The app will show a full-screen error if `claude
 
 ```bash
 # Clone and install
-git clone <repo-url>
+git clone https://github.com/devsemi/simple-agent-chatbot.git
 cd simple-agent-chatbot
 npm install
 ```
