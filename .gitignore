@@ -19,10 +19,8 @@ dist/
 .env.local
 .env.*.local
 
-# Development artifacts (personal dev docs — not relevant to public repo)
-docs/query-example/
-docs/reference/
-docs/superpowers/
+# Development artifacts (personal docs — not relevant to public repo)
+docs/
 
 # Personal dev config
 .npmrc
